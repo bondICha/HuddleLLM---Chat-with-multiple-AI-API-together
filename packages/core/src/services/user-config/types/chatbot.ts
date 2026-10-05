@@ -24,7 +24,7 @@ export interface CustomApiConfig {
   thinkingMode?: boolean; // Thinking mode (or Reasoning)
   thinkingBudget?: number; // Anthropic/Gemini 2.5 thinking budget
   thinkingLevel?: 'low' | 'high'; // Gemini 3+ thinking level
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high'; // OpenAI reasoning effort
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high'; // OpenAI reasoning or Claude adaptive thinking effort
   provider: CustomApiProvider;
   /**
    * Enable HuddleLLM's agent.execute() for web search when provider web search is disabled

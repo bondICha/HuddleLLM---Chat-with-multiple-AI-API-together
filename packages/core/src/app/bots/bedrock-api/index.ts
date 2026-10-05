@@ -9,6 +9,7 @@ import { ChatMessageModel } from '~types';
 import { uuid } from '~utils';
 import { getUserLocaleInfo } from '~utils/system-prompt-variables';
 import { sanitizeMessagesForClaude, ensureNonEmptyText } from '../claude-message-sanitizer';
+import { getClaudeThinkingRequest, type ClaudeReasoningEffort } from '../claude-thinking';
 import {
   BedrockRuntimeClient,
   ConverseCommand,
@@ -420,6 +421,12 @@ class CustomFetchHttpHandler extends FetchHttpHandler {
 }
 
 export class BedrockApiBot extends AbstractBedrockApiBot {
+  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' };
+
+  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }) {
+    this.temporaryOverrides = overrides;
+  }
+
   private client: BedrockRuntimeClient;
   private userConfig?: UserConfig;
 
@@ -433,6 +440,7 @@ export class BedrockApiBot extends AbstractBedrockApiBot {
       temperature: number;
       thinkingMode?: boolean;
       thinkingBudget?: number;
+      reasoningEffort?: ClaudeReasoningEffort | 'none';
       isHostFullPath?: boolean; // isHostFullPath を型定義に追加
       webAccess?: boolean;
     },
@@ -485,22 +493,23 @@ export class BedrockApiBot extends AbstractBedrockApiBot {
   
       // Add reasoning configuration or temperature based on thinkingMode flag
       if (this.config.thinkingMode) {
-        const budgetTokens = Math.max(this.config.thinkingBudget || 2000, 1024);
-        const reasoningConfig = {
-          thinking: {
-            type: "enabled",
-            budget_tokens: budgetTokens
-          }
+        const thinking = getClaudeThinkingRequest(
+          this.config.model,
+          this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget,
+          this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort,
+          12000,
+        );
+        converceCommandObject.additionalModelRequestFields = {
+          thinking: thinking.thinking,
+          ...('output_config' in thinking ? { output_config: thinking.output_config } : {}),
         };
-        converceCommandObject.additionalModelRequestFields = reasoningConfig;
-        // Set maxTokens to budget_tokens + some to avoid 400 Bad Request
         converceCommandObject.inferenceConfig = {
-          maxTokens: Math.min(budgetTokens + 12000, 64000),
+          maxTokens: thinking.maxTokens,
         };
       } else {
         converceCommandObject.inferenceConfig = {
           maxTokens: 8192,
-          temperature: this.config.temperature // Use config.temperature
+          temperature: this.temporaryOverrides?.temperature ?? this.config.temperature
         };
       }
 

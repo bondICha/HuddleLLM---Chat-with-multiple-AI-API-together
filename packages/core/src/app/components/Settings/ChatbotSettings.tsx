@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import CopyIcon from '../icons/CopyIcon';
 import { cx } from '~/utils';
 import { UserConfig, CustomApiProvider, CustomApiConfig, SystemPromptMode, MODEL_LIST, THINKING_BUDGET_PROVIDERS, type ProviderConfig } from '~services/user-config';
+import { usesAdaptiveClaudeThinking } from '~app/bots/claude-thinking';
 import { getDefaultImageModel } from '~services/image-tool-definitions';
 import { Input, Textarea } from '../Input';
 import Select from '../Select';
@@ -365,6 +366,8 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
             const isImageAgent = effectiveProvider === CustomApiProvider.ImageAgent;
             const isOpenAI = effectiveProvider === CustomApiProvider.OpenAI;
             const isAnthropic = effectiveProvider === CustomApiProvider.Anthropic;
+            const isClaudeProvider = [CustomApiProvider.Anthropic, CustomApiProvider.Anthropic_CustomAuth, CustomApiProvider.VertexAI_Claude, CustomApiProvider.Bedrock].includes(effectiveProvider);
+            const adaptiveClaudeThinking = isClaudeProvider && usesAdaptiveClaudeThinking(config.model || '');
             const isOpenRouter = effectiveProvider === CustomApiProvider.OpenRouter;
             const isGemini = effectiveProvider === CustomApiProvider.VertexAI_Gemini || effectiveProvider === CustomApiProvider.Google;
             const isOpenAIResponses = effectiveProvider === CustomApiProvider.OpenAI_Responses;
@@ -374,8 +377,8 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
             // Show flags
             const showImageAgentSettings = isImageAgent;
             const showAIModelSelection = !isImageAgent;
-            const showThinkingBudget = THINKING_BUDGET_PROVIDERS.includes(effectiveProvider as any);
-            const showReasoningEffort = isOpenAI || isOpenRouter || isOpenAIResponses;
+            const showThinkingBudget = THINKING_BUDGET_PROVIDERS.includes(effectiveProvider as any) && !adaptiveClaudeThinking;
+            const showReasoningEffort = isOpenAI || isOpenRouter || isOpenAIResponses || adaptiveClaudeThinking;
 
             // Image Function Tool settings (for OpenAI_Image, OpenAI_Responses with image enabled, OpenRouter Image, etc.)
             const showImageFunctionSettings =
@@ -576,7 +579,9 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                         )}
                         {config.thinkingMode && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 whitespace-nowrap">
-                            {config.reasoningEffort && config.reasoningEffort !== 'none'
+                            {adaptiveClaudeThinking
+                              ? `${t('Reasoning Effort')}: ${config.reasoningEffort ?? 'high'}`
+                              : config.reasoningEffort && config.reasoningEffort !== 'none'
                               ? `Reasoning: ${config.reasoningEffort}`
                               : config.thinkingBudget !== undefined
                                 ? `Think: ${config.thinkingBudget}`
@@ -978,7 +983,7 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                             </div>
                             <div className={inputContainerClass}>
                               <Range
-                                value={config.thinkingMode ? (config.reasoningEffort === 'none' ? 0 : config.reasoningEffort === 'low' ? 1 : config.reasoningEffort === 'medium' ? 2 : config.reasoningEffort === 'high' ? 3 : 2) : config.temperature}
+                                value={config.thinkingMode ? (config.reasoningEffort === 'none' ? 0 : config.reasoningEffort === 'low' ? 1 : config.reasoningEffort === 'medium' ? 2 : config.reasoningEffort === 'high' ? 3 : adaptiveClaudeThinking ? 3 : 2) : config.temperature}
                                 onChange={(value) => {
                                   const updatedConfigs = [...customApiConfigs];
                                   if (config.thinkingMode) {
@@ -989,14 +994,14 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                                   }
                                   updateCustomApiConfigs(updatedConfigs);
                                 }}
-                                min={config.thinkingMode ? 0 : 0}
+                                min={config.thinkingMode && adaptiveClaudeThinking ? 1 : 0}
                                 max={config.thinkingMode ? 3 : 2}
                                 step={config.thinkingMode ? 1 : 0.1}
                               />
                               <div className="flex justify-between text-xs opacity-70 mt-1" style={{ minHeight: '16px' }}>
                                 {config.thinkingMode ? (
                                   <>
-                                    <span>{t('None')}</span>
+                                    {!adaptiveClaudeThinking && <span>{t('None')}</span>}
                                     <span>{t('Low')}</span>
                                     <span>{t('Medium')}</span>
                                     <span>{t('High')}</span>

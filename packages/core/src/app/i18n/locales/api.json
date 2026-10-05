@@ -167,6 +167,18 @@
     "zh-CN": "思考预算",
     "zh-TW": "思考預算"
   },
+  "Reasoning Effort": {
+    "en": "Reasoning Effort",
+    "ja": "推論の強さ",
+    "zh-CN": "推理强度",
+    "zh-TW": "推理強度"
+  },
+  "Reasoning Mode": {
+    "en": "Reasoning Mode",
+    "ja": "推論モード",
+    "zh-CN": "推理模式",
+    "zh-TW": "推理模式"
+  },
   "Temperature": {
     "en": "Temperature",
     "ja": "Temperature",

@@ -211,6 +211,7 @@ export class CustomBot extends AsyncAbstractBot {
                     systemMessage: processedSystemMessage,
                     thinkingMode: config.thinkingMode,
                     thinkingBudget: config.thinkingBudget,
+                    reasoningEffort: config.reasoningEffort,
                     webAccess: config.webAccess,
                     isHostFullPath: effectiveIsHostFullPath,
                 });
@@ -223,6 +224,7 @@ export class CustomBot extends AsyncAbstractBot {
                     temperature: config.temperature,
                     systemMessage: processedSystemMessage,
                     thinkingBudget: config.thinkingBudget,
+                    reasoningEffort: config.reasoningEffort,
                     isHostFullPath: effectiveIsHostFullPath,
                     webAccess: config.webAccess,
                     advancedConfig: effectiveAdvanced,
@@ -451,6 +453,7 @@ export class CustomBot extends AsyncAbstractBot {
                     systemMessage: processedSystemMessage,
                     thinkingMode: config.thinkingMode, // Now properly supported with correct max_tokens
                     thinkingBudget: config.thinkingBudget,
+                    reasoningEffort: config.reasoningEffort,
                     isHostFullPath: effectiveIsHostFullPath,
                     webAccess: config.webAccess,
                     advancedConfig: effectiveAdvanced,

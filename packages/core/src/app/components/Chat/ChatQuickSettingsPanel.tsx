@@ -2,6 +2,7 @@ import { FC, useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomApiProvider } from '~services/user-config'
 import { TempChatOverrides } from '~app/bots/abstract-bot'
+import { usesAdaptiveClaudeThinking } from '~app/bots/claude-thinking'
 import { getDefaultImageModel } from '~services/image-tool-definitions'
 import type { CustomApiConfig } from '~services/user-config'
 import type { ProviderConfig } from '~services/user-config/types/provider'
@@ -36,7 +37,7 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
   })()
 
   const isGemini = effectiveProvider === CustomApiProvider.Google || effectiveProvider === CustomApiProvider.VertexAI_Gemini
-  const isAnthropic = effectiveProvider === CustomApiProvider.Anthropic || effectiveProvider === CustomApiProvider.VertexAI_Claude
+  const isAnthropic = effectiveProvider != null && [CustomApiProvider.Anthropic, CustomApiProvider.Anthropic_CustomAuth, CustomApiProvider.VertexAI_Claude, CustomApiProvider.Bedrock].includes(effectiveProvider)
   const isOpenAI = effectiveProvider === CustomApiProvider.OpenAI
   const isOpenRouter = effectiveProvider === CustomApiProvider.OpenRouter
   const isOpenAIResponses = effectiveProvider === CustomApiProvider.OpenAI_Responses
@@ -84,9 +85,10 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
     }
   }, [isImageAgent, modelName, botConfig, providerConfigs])
 
-  const showThinkingBudget = thinkingMode && (isGemini && modelName.includes('gemini-2') || isAnthropic)
+  const adaptiveClaudeThinking = isAnthropic && usesAdaptiveClaudeThinking(modelName)
+  const showThinkingBudget = thinkingMode && (isGemini && modelName.includes('gemini-2') || isAnthropic && !adaptiveClaudeThinking)
   const showThinkingLevel = thinkingMode && isGemini && !modelName.includes('gemini-2')
-  const showReasoningEffort = thinkingMode && (isOpenAI || isOpenRouter || isOpenAIResponses)
+  const showReasoningEffort = thinkingMode && (isOpenAI || isOpenRouter || isOpenAIResponses || adaptiveClaudeThinking)
   const showTemperature = !thinkingMode || isGemini3Image
 
   // Local state: currentOverrides first, then botConfig defaults
@@ -94,7 +96,7 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
   const [thinkingBudget, setThinkingBudget] = useState<number>(currentOverrides.thinkingBudget ?? botConfig?.thinkingBudget ?? 8192)
   const [thinkingLevel, setThinkingLevel] = useState<'low' | 'high'>(currentOverrides.thinkingLevel ?? botConfig?.thinkingLevel ?? 'high')
   const [reasoningEffort, setReasoningEffort] = useState<'none' | 'low' | 'medium' | 'high'>(
-    (currentOverrides.reasoningEffort as any) ?? (botConfig?.reasoningEffort as any) ?? 'medium'
+    (currentOverrides.reasoningEffort as any) ?? (botConfig?.reasoningEffort as any) ?? (adaptiveClaudeThinking ? 'high' : 'medium')
   )
   const [aspectRatio, setAspectRatio] = useState<string>(currentOverrides.geminiImageConfig?.aspectRatio ?? botConfig?.geminiImageConfig?.aspectRatio ?? '')
   const [imageSize, setImageSize] = useState<string>(currentOverrides.geminiImageConfig?.imageSize ?? botConfig?.geminiImageConfig?.imageSize ?? '1K')
@@ -228,7 +230,7 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
         </div>
       )}
 
-      {/* Thinking Budget (Gemini 2.5 / Anthropic) */}
+      {/* Thinking Budget (Gemini 2.5 / older Claude models) */}
       {showThinkingBudget && (
         <div className={sectionClass}>
           <div className={labelClass}>{t('Thinking Budget')}</div>
@@ -271,12 +273,12 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
         </div>
       )}
 
-      {/* Reasoning Effort (OpenAI) */}
+      {/* Reasoning Effort (OpenAI / adaptive Claude models) */}
       {showReasoningEffort && (
         <div className={sectionClass}>
           <div className={labelClass}>{t('Reasoning Effort')}</div>
           <div className="flex gap-1">
-            {(['none', 'low', 'medium', 'high'] as const).map((v) => (
+            {(adaptiveClaudeThinking ? ['low', 'medium', 'high'] as const : ['none', 'low', 'medium', 'high'] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => handleReasoningEffortChange(v)}

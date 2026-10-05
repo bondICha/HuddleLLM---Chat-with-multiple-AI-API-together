@@ -8,6 +8,7 @@ import { ChatMessageModel } from '~types';
 import { uuid } from '~utils';
 import { getUserLocaleInfo } from '~utils/system-prompt-variables';
 import { sanitizeMessagesForClaude, ensureNonEmptyText } from '../claude-message-sanitizer';
+import { getClaudeThinkingRequest, type ClaudeReasoningEffort } from '../claude-thinking';
 
 const CONTEXT_SIZE = 120;
 
@@ -351,7 +352,7 @@ export abstract class AbstractVertexClaudeBot extends AbstractBot {
 export class VertexClaudeBot extends AbstractVertexClaudeBot {
   private userConfig?: UserConfig;
   private thinkingMode: boolean;
-  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number }
+  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }
 
   constructor(
     private config: {
@@ -362,6 +363,7 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
       temperature: number;
       thinkingMode?: boolean;
       thinkingBudget?: number;
+      reasoningEffort?: ClaudeReasoningEffort | 'none';
       isHostFullPath?: boolean;
       webAccess?: boolean;
       advancedConfig?: any;
@@ -371,7 +373,7 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
     this.thinkingMode = config.thinkingMode ?? false;
   }
 
-  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number }) {
+  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }) {
     this.temporaryOverrides = overrides
   }
 
@@ -416,13 +418,15 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
     };
 
     if (this.thinkingMode) {
-      const budgetTokens = Math.max((this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget) || 2000, 1024);
-      requestBody.thinking = {
-        type: "enabled",
-        budget_tokens: budgetTokens
-      };
-      // Set max_tokens to budget_tokens + 8000 to avoid 400 Bad Request
-      requestBody.max_tokens = Math.min(budgetTokens + 8000, 64000);
+      const thinking = getClaudeThinkingRequest(
+        this.config.model,
+        this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget,
+        this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort,
+        8000,
+      );
+      requestBody.thinking = thinking.thinking;
+      if ('output_config' in thinking) requestBody.output_config = thinking.output_config;
+      requestBody.max_tokens = thinking.maxTokens;
     } else {
       requestBody.max_tokens = 16384;
       requestBody.temperature = this.temporaryOverrides?.temperature ?? this.config.temperature;
