@@ -359,6 +359,18 @@
     "zh-CN": "高",
     "zh-TW": "高"
   },
+  "xhigh": {
+    "en": "XHigh",
+    "ja": "超高",
+    "zh-CN": "超高",
+    "zh-TW": "超高"
+  },
+  "max": {
+    "en": "Max",
+    "ja": "最大",
+    "zh-CN": "最大",
+    "zh-TW": "最大"
+  },
   "Legacy format detected and converted successfully": {
     "en": "",
     "ja": "古い形式のデータが検出され、正常に変換されました",

@@ -7,6 +7,12 @@ import { AdvancedConfig } from './provider'
 import { ImageFunctionToolSettings, AgenticImageBotSettings, ToolDefinition } from './image-settings'
 
 /**
+ * Reasoning effort level.
+ * 'xhigh' and 'max' are Claude-only (adaptive thinking); OpenAI accepts 'none' through 'high'.
+ */
+export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+/**
  * Custom API configuration interface
  * Holds configuration information for custom API chatbots
  */
@@ -22,9 +28,9 @@ export interface CustomApiConfig {
   avatar: string;
   apiKey: string;
   thinkingMode?: boolean; // Thinking mode (or Reasoning)
-  thinkingBudget?: number; // Anthropic/Gemini 2.5 thinking budget
+  thinkingBudget?: number; // Gemini 2.5 thinking budget
   thinkingLevel?: 'low' | 'high'; // Gemini 3+ thinking level
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high'; // OpenAI reasoning or Claude adaptive thinking effort
+  reasoningEffort?: ReasoningEffort; // OpenAI reasoning or Claude adaptive thinking effort
   provider: CustomApiProvider;
   /**
    * Enable HuddleLLM's agent.execute() for web search when provider web search is disabled

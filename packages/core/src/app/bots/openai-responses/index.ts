@@ -30,7 +30,7 @@ export class OpenAIResponsesBot extends AbstractBot {
       isHostFullPath?: boolean
       webAccess?: boolean
       thinkingMode?: boolean
-      reasoningEffort?: 'none' | 'low' | 'medium' | 'high'
+      reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'
       functionTools?: any[]
       extraBody?: any
     },
@@ -38,9 +38,9 @@ export class OpenAIResponsesBot extends AbstractBot {
     super()
   }
 
-  private temporaryOverrides?: { reasoningEffort?: 'none' | 'low' | 'medium' | 'high' }
+  private temporaryOverrides?: { reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' }
 
-  setTemporaryOverrides(overrides: { reasoningEffort?: 'none' | 'low' | 'medium' | 'high' }) {
+  setTemporaryOverrides(overrides: { reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' }) {
     this.temporaryOverrides = overrides
   }
 

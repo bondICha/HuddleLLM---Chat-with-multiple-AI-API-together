@@ -6,7 +6,6 @@ import toast from 'react-hot-toast';
 import CopyIcon from '../icons/CopyIcon';
 import { cx } from '~/utils';
 import { UserConfig, CustomApiProvider, CustomApiConfig, SystemPromptMode, MODEL_LIST, THINKING_BUDGET_PROVIDERS, type ProviderConfig } from '~services/user-config';
-import { usesAdaptiveClaudeThinking } from '~app/bots/claude-thinking';
 import { getDefaultImageModel } from '~services/image-tool-definitions';
 import { Input, Textarea } from '../Input';
 import Select from '../Select';
@@ -367,7 +366,6 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
             const isOpenAI = effectiveProvider === CustomApiProvider.OpenAI;
             const isAnthropic = effectiveProvider === CustomApiProvider.Anthropic;
             const isClaudeProvider = [CustomApiProvider.Anthropic, CustomApiProvider.Anthropic_CustomAuth, CustomApiProvider.VertexAI_Claude, CustomApiProvider.Bedrock].includes(effectiveProvider);
-            const adaptiveClaudeThinking = isClaudeProvider && usesAdaptiveClaudeThinking(config.model || '');
             const isOpenRouter = effectiveProvider === CustomApiProvider.OpenRouter;
             const isGemini = effectiveProvider === CustomApiProvider.VertexAI_Gemini || effectiveProvider === CustomApiProvider.Google;
             const isOpenAIResponses = effectiveProvider === CustomApiProvider.OpenAI_Responses;
@@ -377,8 +375,9 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
             // Show flags
             const showImageAgentSettings = isImageAgent;
             const showAIModelSelection = !isImageAgent;
-            const showThinkingBudget = THINKING_BUDGET_PROVIDERS.includes(effectiveProvider as any) && !adaptiveClaudeThinking;
-            const showReasoningEffort = isOpenAI || isOpenRouter || isOpenAIResponses || adaptiveClaudeThinking;
+            // Claude uses adaptive thinking (effort, no budget, no temperature)
+            const showThinkingBudget = THINKING_BUDGET_PROVIDERS.includes(effectiveProvider as any);
+            const showReasoningEffort = isOpenAI || isOpenRouter || isOpenAIResponses || isClaudeProvider;
 
             // Image Function Tool settings (for OpenAI_Image, OpenAI_Responses with image enabled, OpenRouter Image, etc.)
             const showImageFunctionSettings =
@@ -572,14 +571,14 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                         <span className="text-xs px-1.5 py-0.5 rounded bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 whitespace-nowrap">
                           {config.systemPromptMode === SystemPromptMode.COMMON ? t('Common') : config.systemPromptMode === SystemPromptMode.APPEND ? t('Append') : t('Override')}
                         </span>
-                        {!config.thinkingMode && (
+                        {!config.thinkingMode && !isClaudeProvider && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 whitespace-nowrap">
                             T: {config.temperature}
                           </span>
                         )}
                         {config.thinkingMode && (
                           <span className="text-xs px-1.5 py-0.5 rounded bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 whitespace-nowrap">
-                            {adaptiveClaudeThinking
+                            {isClaudeProvider
                               ? `${t('Reasoning Effort')}: ${config.reasoningEffort ?? 'high'}`
                               : config.reasoningEffort && config.reasoningEffort !== 'none'
                               ? `Reasoning: ${config.reasoningEffort}`
@@ -946,7 +945,7 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                                       }}
                                     />
                                   ) : (
-                                    // Anthropic/Claude: Show Thinking Budget slider
+                                    // GeminiOpenAI / QwenOpenAI: Show Thinking Budget slider
                                     <>
                                       <Range value={config.thinkingBudget ?? 2000} onChange={(value) => { const u = [...customApiConfigs]; u[index].thinkingBudget = value; updateCustomApiConfigs(u); }} min={2000} max={32000} step={1000} />
                                       <div className="text-sm text-right mt-1">{config.thinkingBudget} tokens</div>
@@ -962,7 +961,7 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                         {showReasoningEffort && (
                           <div className={formRowClass}>
                             <div className="flex items-center justify-between">
-                              <p className={labelClass}>{config.thinkingMode ? t('Reasoning Effort') : t('Temperature')}</p>
+                              <p className={labelClass}>{config.thinkingMode || isClaudeProvider ? t('Reasoning Effort') : t('Temperature')}</p>
                               <div className="flex items-center gap-1">
                                 <span className="text-sm">{t('Reasoning Mode')}</span>
                                 <Switch
@@ -970,46 +969,57 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                                   onChange={(checked) => {
                                     const updatedConfigs = [...customApiConfigs];
                                     updatedConfigs[index].thinkingMode = checked;
-                                    updatedConfigs[index].thinkingBudget = undefined;
+                                    if (isClaudeProvider && checked && updatedConfigs[index].reasoningEffort === 'none') {
+                                      updatedConfigs[index].reasoningEffort = undefined;
+                                    }
                                     updateCustomApiConfigs(updatedConfigs);
                                   }}
                                 />
                                 <span className="cursor-help group relative">ⓘ
                                   <div className="absolute top-full right-0 mt-2 w-72 hidden group-hover:block bg-gray-900 dark:bg-gray-800 text-white text-xs p-2 rounded shadow-lg z-50">
-                                    {config.thinkingMode ? 'OpenAI Reasoning models (o1-mini, o1-preview) support reasoning mode for better problem-solving' : 'Temperature controls randomness. Higher = more creative, lower = more focused'}
+                                    {config.thinkingMode ? t('thinking_mode_support_note') : 'Temperature controls randomness. Higher = more creative, lower = more focused'}
                                   </div>
                                 </span>
                               </div>
                             </div>
                             <div className={inputContainerClass}>
+                              {(!isClaudeProvider || config.thinkingMode) && (
+                                <>
                               <Range
-                                value={config.thinkingMode ? (config.reasoningEffort === 'none' ? 0 : config.reasoningEffort === 'low' ? 1 : config.reasoningEffort === 'medium' ? 2 : config.reasoningEffort === 'high' ? 3 : adaptiveClaudeThinking ? 3 : 2) : config.temperature}
+                                value={config.thinkingMode
+                                  ? ({ none: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5 } as const)[
+                                      config.reasoningEffort ?? (isClaudeProvider ? 'high' : 'medium')]
+                                  : config.temperature}
                                 onChange={(value) => {
                                   const updatedConfigs = [...customApiConfigs];
                                   if (config.thinkingMode) {
-                                    const effortMap: Record<number, 'none' | 'low' | 'medium' | 'high'> = { 0: 'none', 1: 'low', 2: 'medium', 3: 'high' };
+                                    const effortMap: Record<number, 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'> = { 0: 'none', 1: 'low', 2: 'medium', 3: 'high', 4: 'xhigh', 5: 'max' };
                                     updatedConfigs[index].reasoningEffort = effortMap[value];
                                   } else {
                                     updatedConfigs[index].temperature = value;
                                   }
                                   updateCustomApiConfigs(updatedConfigs);
                                 }}
-                                min={config.thinkingMode && adaptiveClaudeThinking ? 1 : 0}
-                                max={config.thinkingMode ? 3 : 2}
+                                min={config.thinkingMode && isClaudeProvider ? 1 : 0}
+                                max={config.thinkingMode ? 5 : 2}
                                 step={config.thinkingMode ? 1 : 0.1}
                               />
                               <div className="flex justify-between text-xs opacity-70 mt-1" style={{ minHeight: '16px' }}>
                                 {config.thinkingMode ? (
                                   <>
-                                    {!adaptiveClaudeThinking && <span>{t('None')}</span>}
+                                    {!isClaudeProvider && <span>{t('None')}</span>}
                                     <span>{t('Low')}</span>
                                     <span>{t('Medium')}</span>
                                     <span>{t('High')}</span>
+                                    <span>{t('xhigh')}</span>
+                                    <span>{t('max')}</span>
                                   </>
                                 ) : (
                                   <span>&nbsp;</span>
                                 )}
                               </div>
+                                </>
+                              )}
                             </div>
                           </div>
                         )}

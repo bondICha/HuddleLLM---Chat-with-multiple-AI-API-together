@@ -8,7 +8,6 @@ import { ChatMessageModel } from '~types';
 import { uuid } from '~utils';
 import { getUserLocaleInfo } from '~utils/system-prompt-variables';
 import { sanitizeMessagesForClaude, ensureNonEmptyText } from '../claude-message-sanitizer';
-import { getClaudeThinkingRequest, type ClaudeReasoningEffort } from '../claude-thinking';
 
 const CONTEXT_SIZE = 120;
 
@@ -352,7 +351,7 @@ export abstract class AbstractVertexClaudeBot extends AbstractBot {
 export class VertexClaudeBot extends AbstractVertexClaudeBot {
   private userConfig?: UserConfig;
   private thinkingMode: boolean;
-  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }
+  private temporaryOverrides?: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' }
 
   constructor(
     private config: {
@@ -360,10 +359,8 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
       host: string;
       model: string;
       systemMessage: string;
-      temperature: number;
       thinkingMode?: boolean;
-      thinkingBudget?: number;
-      reasoningEffort?: ClaudeReasoningEffort | 'none';
+      reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none';
       isHostFullPath?: boolean;
       webAccess?: boolean;
       advancedConfig?: any;
@@ -373,7 +370,7 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
     this.thinkingMode = config.thinkingMode ?? false;
   }
 
-  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }) {
+  setTemporaryOverrides(overrides: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' }) {
     this.temporaryOverrides = overrides
   }
 
@@ -417,19 +414,17 @@ export class VertexClaudeBot extends AbstractVertexClaudeBot {
       stream: true
     };
 
+    // Adaptive thinking (Claude 4.6+). display: 'summarized' keeps thinking text visible —
+    // it defaults to 'omitted' on Opus 4.7/4.8, Opus 5 and Sonnet 5.
+    // temperature is never sent: non-default sampling params are rejected by newer models.
     if (this.thinkingMode) {
-      const thinking = getClaudeThinkingRequest(
-        this.config.model,
-        this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget,
-        this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort,
-        8000,
-      );
-      requestBody.thinking = thinking.thinking;
-      if ('output_config' in thinking) requestBody.output_config = thinking.output_config;
-      requestBody.max_tokens = thinking.maxTokens;
+      const effort = this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort;
+      if (effort === 'none') throw new Error('Claude adaptive thinking does not support reasoning effort "none"');
+      requestBody.thinking = { type: 'adaptive', display: 'summarized' };
+      requestBody.output_config = { effort: effort ?? 'high' };
+      requestBody.max_tokens = 32768;
     } else {
       requestBody.max_tokens = 16384;
-      requestBody.temperature = this.temporaryOverrides?.temperature ?? this.config.temperature;
     }
 
     const headers: Record<string, string> = {

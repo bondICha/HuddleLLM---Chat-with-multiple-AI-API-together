@@ -9,7 +9,6 @@ import { ChatMessageModel } from '~types';
 import { uuid } from '~utils';
 import { getUserLocaleInfo } from '~utils/system-prompt-variables';
 import { sanitizeMessagesForClaude, ensureNonEmptyText } from '../claude-message-sanitizer';
-import { getClaudeThinkingRequest, type ClaudeReasoningEffort } from '../claude-thinking';
 import {
   BedrockRuntimeClient,
   ConverseCommand,
@@ -421,9 +420,9 @@ class CustomFetchHttpHandler extends FetchHttpHandler {
 }
 
 export class BedrockApiBot extends AbstractBedrockApiBot {
-  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' };
+  private temporaryOverrides?: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' };
 
-  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }) {
+  setTemporaryOverrides(overrides: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' }) {
     this.temporaryOverrides = overrides;
   }
 
@@ -437,10 +436,8 @@ export class BedrockApiBot extends AbstractBedrockApiBot {
       host: string;
       model: string;
       systemMessage: string;
-      temperature: number;
       thinkingMode?: boolean;
-      thinkingBudget?: number;
-      reasoningEffort?: ClaudeReasoningEffort | 'none';
+      reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none';
       isHostFullPath?: boolean; // isHostFullPath を型定義に追加
       webAccess?: boolean;
     },
@@ -491,25 +488,22 @@ export class BedrockApiBot extends AbstractBedrockApiBot {
         system: [{ text: this.getSystemMessage() }]
       };
   
-      // Add reasoning configuration or temperature based on thinkingMode flag
+      // Adaptive thinking (Claude 4.6+). display: 'summarized' keeps thinking text visible —
+      // it defaults to 'omitted' on Opus 4.7/4.8, Opus 5 and Sonnet 5.
+      // temperature is never sent: non-default sampling params are rejected by newer models.
       if (this.config.thinkingMode) {
-        const thinking = getClaudeThinkingRequest(
-          this.config.model,
-          this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget,
-          this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort,
-          12000,
-        );
+        const effort = this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort;
+        if (effort === 'none') throw new Error('Claude adaptive thinking does not support reasoning effort "none"');
         converceCommandObject.additionalModelRequestFields = {
-          thinking: thinking.thinking,
-          ...('output_config' in thinking ? { output_config: thinking.output_config } : {}),
+          thinking: { type: 'adaptive', display: 'summarized' },
+          output_config: { effort: effort ?? 'high' },
         };
         converceCommandObject.inferenceConfig = {
-          maxTokens: thinking.maxTokens,
+          maxTokens: 32768,
         };
       } else {
         converceCommandObject.inferenceConfig = {
           maxTokens: 8192,
-          temperature: this.temporaryOverrides?.temperature ?? this.config.temperature
         };
       }
 

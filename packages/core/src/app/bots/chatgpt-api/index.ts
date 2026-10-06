@@ -334,7 +334,7 @@ export class ChatGPTApiBot extends AbstractChatGPTApiBot {
       webAccess?: boolean;
       thinkingMode?: boolean;
       botIndex?: number; // CustomBotからのインデックス
-      reasoningEffort?: 'none' | 'low' | 'medium' | 'high'; // OpenAI reasoning effort
+      reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'; // OpenAI reasoning effort
       advancedConfig?: any; // To pass OpenRouter provider options
       extraBody?: any; // Extra body parameters for compatible APIs
       enableAudioInput?: boolean; // OpenRouter audio input support
@@ -348,9 +348,9 @@ export class ChatGPTApiBot extends AbstractChatGPTApiBot {
     return !!this.config.enableAudioInput
   }
 
-  private temporaryOverrides?: { temperature?: number; reasoningEffort?: 'none' | 'low' | 'medium' | 'high' }
+  private temporaryOverrides?: { temperature?: number; reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' }
 
-  setTemporaryOverrides(overrides: { temperature?: number; reasoningEffort?: 'none' | 'low' | 'medium' | 'high' }) {
+  setTemporaryOverrides(overrides: { temperature?: number; reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' }) {
     this.temporaryOverrides = overrides
   }
 

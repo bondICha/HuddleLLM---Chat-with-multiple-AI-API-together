@@ -8,7 +8,6 @@ import { ChatMessageModel } from '~types'
 import { uuid } from '~utils'
 import { getUserLocaleInfo } from '~utils/system-prompt-variables'
 import { sanitizeMessagesForClaude, ensureNonEmptyText } from '../claude-message-sanitizer'
-import { getClaudeThinkingRequest, type ClaudeReasoningEffort } from '../claude-thinking'
 
 interface ChatMessage {
   role: string
@@ -317,9 +316,7 @@ export class ClaudeApiBot extends AbstractClaudeApiBot {
       host: string;
       model: string;
       systemMessage: string;
-      temperature: number;
-      thinkingBudget?: number;
-      reasoningEffort?: ClaudeReasoningEffort | 'none';
+      reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none';
       isHostFullPath?: boolean; // Add isHostFullPath to the config type
       webAccess?: boolean;
       advancedConfig?: any;
@@ -332,9 +329,9 @@ export class ClaudeApiBot extends AbstractClaudeApiBot {
     this.thinkingMode = thinkingMode;
   }
 
-  private temporaryOverrides?: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }
+  private temporaryOverrides?: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' }
 
-  setTemporaryOverrides(overrides: { temperature?: number; thinkingBudget?: number; reasoningEffort?: ClaudeReasoningEffort | 'none' }) {
+  setTemporaryOverrides(overrides: { reasoningEffort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'none' }) {
     this.temporaryOverrides = overrides
   }
 
@@ -396,20 +393,17 @@ export class ClaudeApiBot extends AbstractClaudeApiBot {
       body.tools = this.config.tools;
     }
 
-    // Use adaptive thinking for Claude 4.6+, retaining token budgets for older models.
+    // Adaptive thinking (Claude 4.6+). display: 'summarized' keeps thinking text visible —
+    // it defaults to 'omitted' on Opus 4.7/4.8, Opus 5 and Sonnet 5.
+    // temperature is never sent: non-default sampling params are rejected by newer models.
     if (this.thinkingMode) {
-      const thinking = getClaudeThinkingRequest(
-        body.model,
-        this.temporaryOverrides?.thinkingBudget ?? this.config.thinkingBudget,
-        this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort,
-        12000,
-      )
-      body.thinking = thinking.thinking
-      if ('output_config' in thinking) body.output_config = thinking.output_config
-      body.max_tokens = thinking.maxTokens
+      const effort = this.temporaryOverrides?.reasoningEffort ?? this.config.reasoningEffort;
+      if (effort === 'none') throw new Error('Claude adaptive thinking does not support reasoning effort "none"');
+      body.thinking = { type: 'adaptive', display: 'summarized' };
+      body.output_config = { effort: effort ?? 'high' };
+      body.max_tokens = 32768;
     } else {
       body.max_tokens = hasImageInput ? 4096 : 8192;
-      body.temperature = this.temporaryOverrides?.temperature ?? this.config.temperature; // Use config.temperature
     }
 
     const headers: Record<string, string> = {

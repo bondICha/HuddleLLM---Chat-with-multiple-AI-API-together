@@ -67,13 +67,11 @@ export const GEMINI_COMPATIBLE_PROVIDERS = [
 ] as const
 
 /**
- * Providers that support Extended Thinking / Thinking Budget feature
+ * Providers that support Extended Thinking / Thinking Budget feature.
+ * Claude providers are excluded: Claude 4.6+ uses adaptive thinking with effort
+ * instead of a token budget (legacy budget_tokens is unsupported).
  */
 export const THINKING_BUDGET_PROVIDERS = [
-  CustomApiProvider.Anthropic,
-  CustomApiProvider.Bedrock,
-  CustomApiProvider.Anthropic_CustomAuth,
-  CustomApiProvider.VertexAI_Claude,
   CustomApiProvider.Google,
   CustomApiProvider.VertexAI_Gemini,
   CustomApiProvider.GeminiOpenAI,

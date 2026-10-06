@@ -2,7 +2,6 @@ import { FC, useEffect, useRef, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomApiProvider } from '~services/user-config'
 import { TempChatOverrides } from '~app/bots/abstract-bot'
-import { usesAdaptiveClaudeThinking } from '~app/bots/claude-thinking'
 import { getDefaultImageModel } from '~services/image-tool-definitions'
 import type { CustomApiConfig } from '~services/user-config'
 import type { ProviderConfig } from '~services/user-config/types/provider'
@@ -85,18 +84,19 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
     }
   }, [isImageAgent, modelName, botConfig, providerConfigs])
 
-  const adaptiveClaudeThinking = isAnthropic && usesAdaptiveClaudeThinking(modelName)
-  const showThinkingBudget = thinkingMode && (isGemini && modelName.includes('gemini-2') || isAnthropic && !adaptiveClaudeThinking)
+  // Claude uses adaptive thinking: effort instead of budget, and no temperature
+  // (newer models reject non-default sampling params with a 400).
+  const showThinkingBudget = thinkingMode && isGemini && modelName.includes('gemini-2')
   const showThinkingLevel = thinkingMode && isGemini && !modelName.includes('gemini-2')
-  const showReasoningEffort = thinkingMode && (isOpenAI || isOpenRouter || isOpenAIResponses || adaptiveClaudeThinking)
-  const showTemperature = !thinkingMode || isGemini3Image
+  const showReasoningEffort = thinkingMode && (isOpenAI || isOpenRouter || isOpenAIResponses || isAnthropic)
+  const showTemperature = (!thinkingMode || isGemini3Image) && !isAnthropic
 
   // Local state: currentOverrides first, then botConfig defaults
   const [temperature, setTemperature] = useState<number>(currentOverrides.temperature ?? botConfig?.temperature ?? 0.7)
   const [thinkingBudget, setThinkingBudget] = useState<number>(currentOverrides.thinkingBudget ?? botConfig?.thinkingBudget ?? 8192)
   const [thinkingLevel, setThinkingLevel] = useState<'low' | 'high'>(currentOverrides.thinkingLevel ?? botConfig?.thinkingLevel ?? 'high')
-  const [reasoningEffort, setReasoningEffort] = useState<'none' | 'low' | 'medium' | 'high'>(
-    (currentOverrides.reasoningEffort as any) ?? (botConfig?.reasoningEffort as any) ?? (adaptiveClaudeThinking ? 'high' : 'medium')
+  const [reasoningEffort, setReasoningEffort] = useState<'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'>(
+    currentOverrides.reasoningEffort ?? botConfig?.reasoningEffort ?? (isAnthropic ? 'high' : 'medium')
   )
   const [aspectRatio, setAspectRatio] = useState<string>(currentOverrides.geminiImageConfig?.aspectRatio ?? botConfig?.geminiImageConfig?.aspectRatio ?? '')
   const [imageSize, setImageSize] = useState<string>(currentOverrides.geminiImageConfig?.imageSize ?? botConfig?.geminiImageConfig?.imageSize ?? '1K')
@@ -137,7 +137,7 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
     temp: number,
     budget: number,
     level: 'low' | 'high',
-    effort: 'none' | 'low' | 'medium' | 'high',
+    effort: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max',
     ar: string,
     iSize: string,
     toolParams?: Record<string, string>,
@@ -176,7 +176,7 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
     setThinkingLevel(v)
     buildAndEmitOverrides(temperature, thinkingBudget, v, reasoningEffort, aspectRatio, imageSize, imageToolParams)
   }
-  const handleReasoningEffortChange = (v: 'none' | 'low' | 'medium' | 'high') => {
+  const handleReasoningEffortChange = (v: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max') => {
     setReasoningEffort(v)
     buildAndEmitOverrides(temperature, thinkingBudget, thinkingLevel, v, aspectRatio, imageSize, imageToolParams)
   }
@@ -230,16 +230,16 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
         </div>
       )}
 
-      {/* Thinking Budget (Gemini 2.5 / older Claude models) */}
+      {/* Thinking Budget (Gemini 2.5) */}
       {showThinkingBudget && (
         <div className={sectionClass}>
           <div className={labelClass}>{t('Thinking Budget')}</div>
           <div className="flex items-center gap-2">
             <input
               type="range"
-              min={isGemini ? -1 : 2000}
-              max={isGemini ? 32768 : 32000}
-              step={isGemini ? 512 : 1000}
+              min={-1}
+              max={32768}
+              step={512}
               value={thinkingBudget}
               onChange={(e) => handleThinkingBudgetChange(parseInt(e.target.value))}
               className="w-full h-2 cursor-pointer"
@@ -273,12 +273,15 @@ const ChatQuickSettingsPanel: FC<Props> = ({ botConfig, providerConfigs, current
         </div>
       )}
 
-      {/* Reasoning Effort (OpenAI / adaptive Claude models) */}
+      {/* Reasoning Effort (OpenAI / Claude adaptive thinking) */}
       {showReasoningEffort && (
         <div className={sectionClass}>
           <div className={labelClass}>{t('Reasoning Effort')}</div>
           <div className="flex gap-1">
-            {(adaptiveClaudeThinking ? ['low', 'medium', 'high'] as const : ['none', 'low', 'medium', 'high'] as const).map((v) => (
+            {(isAnthropic
+              ? ['low', 'medium', 'high', 'xhigh', 'max'] as const
+              : ['none', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+            ).map((v) => (
               <button
                 key={v}
                 onClick={() => handleReasoningEffortChange(v)}

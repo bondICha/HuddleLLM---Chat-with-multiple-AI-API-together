@@ -62,7 +62,7 @@ export interface TempChatOverrides {
   temperature?: number;
   thinkingBudget?: number;
   thinkingLevel?: 'low' | 'high';
-  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   geminiImageConfig?: {
     aspectRatio?: string;
     imageSize?: string;
