@@ -36,3 +36,5 @@ export function onThemeChange(_callback: () => void): () => void {
 }
 
 export function reportRoute(_route: string): void {}
+
+export const supportsAddressBar = true

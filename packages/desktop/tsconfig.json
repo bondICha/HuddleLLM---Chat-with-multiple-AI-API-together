@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "skipLibCheck": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "~*": ["./src/*", "../core/src/*"],
+      "webextension-polyfill": ["./src/platform/browser-shim"]
+    }
+  },
+  "include": ["src", "../core/src", "../core/config", "vite.config.ts"],
+  "exclude": ["**/*.test.ts", "**/*.test.tsx"]
+}

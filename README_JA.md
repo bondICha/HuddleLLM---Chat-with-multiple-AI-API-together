@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="./src/assets/icon.png" width="150">
+    <img src="./packages/core/src/assets/icon.png" width="150">
 </p>
 
 <h1 align="center">HuddleLLM</h1>
@@ -13,6 +13,8 @@
 ##
 
 ### インストール
+
+[デスクトップ版（Rust + Tauri）の起動・ビルド・データ移行](packages/desktop/README.md)
 
 #### ストアから
 
@@ -112,12 +114,11 @@ OpenAI Image、Google Gemini、Chutes AI、Novita AI、Replicate に対応して
 ## 🔨 ソースからビルドする
 
 - ソースコードをクローン
-- `corepack enable`
-- `yarn install`
-- `yarn build`
+- `npm ci`
+- `npm run build:chrome`
 - Chrome / Edge の拡張機能ページを開く（chrome://extensions または edge://extensions）
 - デベロッパーモードを有効化
-- `dist` フォルダをページ上にドラッグ＆ドロップしてインポート（読み込み後もフォルダは削除しないでください）
+- `packages/chrome/dist` フォルダをページ上にドラッグ＆ドロップしてインポート（読み込み後もフォルダは削除しないでください）
 
 ## 📜 プライバシーポリシー
 ◯ 本アプリケーションはユーザーの個人データを一切送信せず、収集しません。

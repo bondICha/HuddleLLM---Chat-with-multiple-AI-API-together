@@ -2,7 +2,8 @@ export default {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   moduleNameMapper: {
-    '^~(.*)$': '<rootDir>/src$1',
+    '^~platform/(.*)$': '<rootDir>/../chrome/src/platform/$1',
+    '^~/?(.*)$': '<rootDir>/src/$1',
   },
   transform: {
     '^.+\\.tsx?$': ['ts-jest', {

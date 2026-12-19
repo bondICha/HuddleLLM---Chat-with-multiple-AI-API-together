@@ -36,22 +36,22 @@
     "zh-TW": "API設置"
   },
   "Template Import Export": {
-    "en": "Template Import Export",
-    "ja": "TemplateのImport Export",
-    "zh-CN": "模板导入导出",
-    "zh-TW": "模板導入導出"
+    "en": "Custom API settings",
+    "ja": "カスタムAPI設定",
+    "zh-CN": "自定义 API 设置",
+    "zh-TW": "自訂 API 設定"
   },
   "Import Template": {
-    "en": "Import Template",
-    "ja": "Import Template",
+    "en": "Import template",
+    "ja": "テンプレートを読み込む",
     "zh-CN": "导入模板",
-    "zh-TW": "導入模板"
+    "zh-TW": "匯入範本"
   },
   "Export Template": {
-    "en": "Export Template",
-    "ja": "Export Template",
+    "en": "Export template",
+    "ja": "テンプレートを保存",
     "zh-CN": "导出模板",
-    "zh-TW": "導出模板"
+    "zh-TW": "匯出範本"
   },
   "No Custom API settings found in the file. Please check the file format.": {
     "en": "No Custom API settings found in the file. Please check the file format.",

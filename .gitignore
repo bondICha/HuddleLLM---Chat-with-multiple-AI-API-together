@@ -57,3 +57,7 @@ docs/_temp/
 temp/*
 release/*
 dist.zip
+
+# Tauri build outputs and generated permission schemas
+packages/desktop/src-tauri/target/
+packages/desktop/src-tauri/gen/

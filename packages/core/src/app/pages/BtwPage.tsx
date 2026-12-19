@@ -1,6 +1,7 @@
 import { FC, forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Browser from 'webextension-polyfill'
+import { getBtwContext } from '~platform/navigation'
 import { useChat } from '~app/hooks/use-chat'
 import { getUserConfig } from '~services/user-config'
 import Button from '~app/components/Button'
@@ -149,11 +150,10 @@ const BtwPage: FC = () => {
   // Load context, all bots, and persisted selection in one shot
   useEffect(() => {
     Promise.all([
-      Browser.storage.session.get('btwContext') as Promise<{ btwContext?: BtwStorageContext }>,
+      getBtwContext(),
       getUserConfig(),
       Browser.storage.sync.get('btwSelectedBotIndex') as Promise<{ btwSelectedBotIndex?: number }>,
-    ]).then(([sessionData, config, syncData]) => {
-      const ctx = sessionData.btwContext
+    ]).then(([ctx, config, syncData]) => {
       if (ctx) {
         setContext(ctx)
         const name = ctx.sessionName
@@ -207,7 +207,7 @@ const BtwPage: FC = () => {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (!e.nativeEvent.isComposing && e.keyCode !== 229 && e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault()
         handleSend()
       }

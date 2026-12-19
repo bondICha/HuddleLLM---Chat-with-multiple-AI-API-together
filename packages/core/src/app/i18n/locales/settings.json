@@ -210,22 +210,22 @@
     "zh-TW": "在Chrome側邊欄快速訪問"
   },
   "Import Export Panel": {
-    "en": "Import Export Panel",
-    "ja": "Import Export Panel",
-    "zh-CN": "导入导出面板",
-    "zh-TW": "導入導出面板"
+    "en": "Data transfer and backup",
+    "ja": "データの移行とバックアップ",
+    "zh-CN": "数据迁移与备份",
+    "zh-TW": "資料移轉與備份"
   },
   "All Import Export　（Including API Key）": {
-    "en": "All Import Export (Including API Key)",
-    "ja": "全データのImport・Export（APIキーを含む）",
-    "zh-CN": "全数据导入导出（包含API密钥）",
-    "zh-TW": "全數據導入導出（包含API密鑰）"
+    "en": "Backup with API keys",
+    "ja": "APIキーを含むバックアップ",
+    "zh-CN": "包含 API 密钥的备份",
+    "zh-TW": "包含 API 金鑰的備份"
   },
   "Data includes all your settings, api key, chat histories, and local prompts. Do not share API Key with someone elses.": {
-    "en": "Data includes all your settings, API key, chat histories, and local prompts. Do not share API Key with others.",
-    "ja": "設定、APIキー、チャット履歴、ローカルプロンプトなどすべてのデータが含まれます。APIキーを他人と共有しないでください。",
-    "zh-CN": "数据包括您的所有设置、API密钥、聊天历史和本地提示。请勿与他人分享API密钥。",
-    "zh-TW": "數據包括您の所有設置、API密鑰、聊天歷史和本地提示。請勿與他人分享API密鑰。"
+    "en": "The JSON file contains settings, API keys, chat history and prompts in plain text. Keep it private.",
+    "ja": "設定、APIキー、会話履歴、プロンプトを暗号化せずにJSONファイルに保存します。ファイルを他人と共有しないでください。",
+    "zh-CN": "JSON 文件以明文保存设置、API 密钥、聊天记录和提示词。请勿与他人分享。",
+    "zh-TW": "JSON 檔案以明文儲存設定、API 金鑰、聊天記錄與提示詞。請勿與他人分享。"
   },
   "Import ChatBot Settings": {
     "en": "Import ChatBot Settings",
@@ -360,10 +360,10 @@
     "zh-TW": "快捷方式"
   },
   "Settings saved. API changes require reload": {
-    "en": "⚠ RELOAD REQUIRED ⚠\n\nSettings saved. API parameter changes will take full effect after reloading the extension.",
-    "ja": "⚠ 要再読み込み ⚠\n\n設定が保存されました。APIパラメータの変更は、拡張機能を再読み込みすると完全に適用されます。",
-    "zh-CN": "⚠ 需要重新加载 ⚠\n\n设置已保存。API参数更改将在重新加载扩展程序后完全生效。",
-    "zh-TW": "⚠ 需要重新載入 ⚠\n\n設定已儲存。API參數變更將在重新載入擴充功能後完全生效。"
+    "en": "Settings saved. Reload to apply API changes.",
+    "ja": "設定を保存しました。APIの変更を反映するには画面を再読み込みしてください。",
+    "zh-CN": "设置已保存。请重新加载以应用 API 更改。",
+    "zh-TW": "設定已儲存。請重新載入以套用 API 變更。"
   },
   "Show Variables": {
     "en": "Show Variables",
@@ -916,5 +916,17 @@
     "ja": "新しいプロバイダー接続にはホストURLが必要です。",
     "zh-CN": "新的提供商连接需要主机 URL。",
     "zh-TW": "新的提供者連線需要主機 URL。"
+  },
+  "All Data": {
+    "en": "All data",
+    "ja": "全データ",
+    "zh-CN": "全部数据",
+    "zh-TW": "全部資料"
+  },
+  "Template": {
+    "en": "Template",
+    "ja": "テンプレート",
+    "zh-CN": "模板",
+    "zh-TW": "範本"
   }
 }

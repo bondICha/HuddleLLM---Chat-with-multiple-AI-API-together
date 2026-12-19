@@ -30,7 +30,8 @@ export async function parseSSEResponse(
   })
   const decoder = new TextDecoder()
   for await (const chunk of streamAsyncIterable(resp.body!)) {
-    const str = decoder.decode(chunk)
-    parser.feed(str)
+    // An IPC chunk may split a multibyte character in the middle of an SSE event.
+    parser.feed(decoder.decode(chunk, { stream: true }))
   }
+  parser.feed(decoder.decode())
 }

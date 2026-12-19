@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import { perfMark } from '~utils/perf'
 import { cx, uuid } from '~/utils'
-import Browser from 'webextension-polyfill'
+import { openBtwWindow } from '~platform/navigation'
 import {
   pendingSearchQueryAtom,
   sessionToRestoreAtom,
@@ -479,16 +479,13 @@ const GeneralChatPanel: FC<{
       })),
       sessionName: currentSessionName || undefined,
     }
-    await Browser.storage.session.set({ btwContext: ctx })
-    await Browser.windows.create({
-      url: Browser.runtime.getURL('app.html#/btw'),
-      type: 'popup',
-      width: 840,
-      height: 680,
-      focused: true,
-    })
-    clearInput()
-  }, [clearInput, currentSessionName])
+    try {
+      await openBtwWindow(ctx)
+      clearInput()
+    } catch (error) {
+      toast.error(t('Could not open BTW window') + ' ' + String(error))
+    }
+  }, [clearInput, currentSessionName, t])
 
   // 生成完了時にセッション保存
   useEffect(() => {

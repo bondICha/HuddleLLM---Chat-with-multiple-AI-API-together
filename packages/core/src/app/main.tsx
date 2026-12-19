@@ -15,9 +15,7 @@ import { markOmniboxSearchAsUsed } from '../services/storage/open-times'
 import CompanyProfileModal from './components/Modals/CompanyProfileModal'
 import { useFontType } from './hooks/use-font-type'
 import { useCleanCopy } from './hooks/use-clean-copy'
-import { applyThemeMode } from './utils/color-scheme'
-import { getUserThemeMode } from '~services/theme'
-import { getAppInitState, onQuickAsk, onNavigate, onThemeChange, reportRoute } from '~platform/app-events'
+import { getAppInitState, onQuickAsk, onNavigate, reportRoute } from '~platform/app-events'
 import { installExternalLinkInterceptor } from '~platform/external-links'
 
 installExternalLinkInterceptor()
@@ -53,15 +51,10 @@ function App() {
     const unsubNavigate = onNavigate((route) => {
       void router.navigate({ to: route })
     })
-    const unsubTheme = onThemeChange(() => {
-      // Auto モードならプラットフォームのテーマ変更に追従
-      applyThemeMode(getUserThemeMode())
-    })
     return () => {
       disposed = true
       unsubQuickAsk()
       unsubNavigate()
-      unsubTheme()
     }
   }, [setPendingSearchQuery])
 

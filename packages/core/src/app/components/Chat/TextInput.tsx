@@ -1,16 +1,16 @@
 import { cx } from '~/utils'
-import React, { KeyboardEventHandler, useCallback, useImperativeHandle, useRef } from 'react'
+import { forwardRef, KeyboardEventHandler, RefObject, useCallback, useImperativeHandle, useRef } from 'react'
 import TextareaAutosize, { TextareaAutosizeProps } from 'react-textarea-autosize'
 
 type Props = TextareaAutosizeProps & {
   onValueChange: (value: string) => void
-  formref?: React.RefObject<HTMLFormElement>
+  formref?: RefObject<HTMLFormElement>
   onSubmit?: () => void
   fullHeight?: boolean // 親要素の高さに合わせるかどうか
   onHeightChange?: (height: number) => void // 高さ変化のコールバック
 }
 
-const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
+const TextInput = forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
   const {
     className,
     value = '',
@@ -30,7 +30,9 @@ const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
 
   const onKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
     (e) => {
-      if (e.keyCode === 13) { // Enter key
+      // Touch keyboards need Enter for newlines; IME confirmation must never send.
+      if (e.nativeEvent.isComposing || e.keyCode === 229 || window.matchMedia('(pointer: coarse)').matches) return
+      if (e.key === 'Enter') {
         if (fullHeight) { // Expanded Modal
           // In modal, both Enter and Shift+Enter just add newlines
           // Submission is only via the Send button
@@ -61,7 +63,7 @@ const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
       <textarea
         ref={inputRef}
         className={cx(
-          'resize-none overflow-x-hidden overflow-y-auto w-full h-full outline-none text-sm text-primary-text bg-transparent scrollbar-thin',
+          'resize-none overflow-x-hidden overflow-y-auto w-full h-full outline-none text-sm text-primary-text bg-transparent custom-scrollbar',
           'placeholder:text-xs placeholder:text-light-text placeholder:font-medium',
           disabled && 'cursor-wait',
           className,
@@ -72,6 +74,7 @@ const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
         autoComplete="off"
         disabled={disabled}
         {...textareaProps}
+        autoFocus={textareaProps.autoFocus && !window.matchMedia('(pointer: coarse)').matches}
       />
     )
   }
@@ -80,7 +83,7 @@ const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
     <TextareaAutosize
       ref={inputRef}
       className={cx(
-        'resize-none overflow-x-hidden overflow-y-auto w-full max-h-full outline-none text-sm text-primary-text bg-transparent scrollbar-thin',
+        'resize-none overflow-x-hidden overflow-y-auto w-full max-h-full outline-none text-sm text-primary-text bg-transparent custom-scrollbar',
         'placeholder:text-xs placeholder:text-light-text placeholder:font-medium',
         disabled && 'cursor-wait',
         className,
@@ -93,6 +96,8 @@ const TextInput = React.forwardRef<HTMLTextAreaElement, Props>((props, ref) => {
       minRows={minRows}
       maxRows={maxRows}
       {...textareaProps}
+      autoFocus={textareaProps.autoFocus && !window.matchMedia('(pointer: coarse)').matches}
+      disabled={disabled}
     />
   )
 })

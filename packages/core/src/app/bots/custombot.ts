@@ -284,6 +284,11 @@ export class CustomBot extends AsyncAbstractBot {
                         advancedConfig: effectiveAdvanced,
                         enableAudioInput: true, // OpenRouter supports input_audio format
                         enableVideoInput: true,
+                        // OpenRouter web plugin (plugins: [{ id: 'web' }]).
+                        // Injected strictly when providerWebSearch is true, NOT falling back to
+                        // webAccess, so the header Web Access toggle keeps HuddleLLM's agent
+                        // search available as the alternative search path.
+                        openrouterWebSearch: config.providerWebSearch === true,
                     })
                 }
                 break;

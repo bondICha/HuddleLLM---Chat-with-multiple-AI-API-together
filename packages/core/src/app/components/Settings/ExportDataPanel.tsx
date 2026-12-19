@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import toast from 'react-hot-toast'
 import { BiExport, BiImport } from 'react-icons/bi'
 import { exportData, exportCustomAPITemplate, importData } from '~app/utils/export'
 import Button from '../Button'
@@ -55,20 +56,20 @@ function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
           <p className="text-xs opacity-70 mb-3">
             {t('Data includes all your settings, api key, chat histories, and local prompts. Do not share API Key with someone elses.')}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
-              size="normal"
+              size="small"
               text={t('Import')}
               icon={<BiImport />}
-              onClick={importData}
+              onClick={() => void importData().catch((error) => toast.error(t('Failed to apply imported settings: ') + ' ' + String(error)))}
               color="flat"
               className="flex-1 justify-center"
             />
             <Button
-              size="normal"
+              size="small"
               text={t('Export')}
               icon={<BiExport />}
-              onClick={exportData}
+              onClick={() => void exportData().catch((error) => toast.error(t('Download failed.') + ' ' + String(error)))}
               color="primary"
               className="flex-1 justify-center"
             />
@@ -86,7 +87,7 @@ function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
           <p className="text-xs opacity-70 mb-3">
             {t('Import or export Custom API settings without affecting other data')}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <CustomAPITemplateImportPanel
               userConfig={userConfig}
               updateConfigValue={updateConfigValue}
@@ -94,10 +95,10 @@ function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
               companyName={companyName}
             />
             <Button
-              size="normal"
+              size="small"
               text={t('Export Template')}
               icon={<BiExport />}
-              onClick={exportCustomAPITemplate}
+              onClick={() => void exportCustomAPITemplate().catch((error) => toast.error(t('Download failed.') + ' ' + String(error)))}
               color="primary"
               className="flex-1 justify-center"
             />

@@ -1,4 +1,5 @@
 import { defaults } from 'lodash-es'
+import i18next from 'i18next'
 import toast from 'react-hot-toast';
 import Browser from 'webextension-polyfill'
 import {
@@ -222,9 +223,8 @@ export async function getUserConfig(): Promise<UserConfig> {
 
     return finalConfig;
   } catch (error) {
-    console.error('Failed to get user config:', error);
-    toast.error('設定の読み込みに失敗しました。デフォルト設定を使用します。');
-    return { ...userConfigWithDefaultValue };
+    toast.error(i18next.t('Failed to load settings'))
+    throw error
   }
 }
 
@@ -294,12 +294,8 @@ export async function updateUserConfig(updates: Partial<UserConfig>) {
     const event = new CustomEvent(CHATBOTS_UPDATED_EVENT);
     window.dispatchEvent(event);
   } catch (error) {
-    console.error('Failed to update user config:', error);
-    let errorMessage = '設定の保存に失敗しました';
-    if (error instanceof Error) {
-      errorMessage += `: ${error.message}`;
-    }
-    toast.error(errorMessage);
+    toast.error(i18next.t('Failed to save settings to storage: ') + String(error))
+    throw error
   }
 }
 

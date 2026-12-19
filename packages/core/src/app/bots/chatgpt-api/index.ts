@@ -339,6 +339,7 @@ export class ChatGPTApiBot extends AbstractChatGPTApiBot {
       extraBody?: any; // Extra body parameters for compatible APIs
       enableAudioInput?: boolean; // OpenRouter audio input support
       enableVideoInput?: boolean; // Enable video input support (e.g. OpenRouter)
+      openrouterWebSearch?: boolean; // OpenRouter web plugin (plugins: [{ id: 'web' }])
     },
   ) {
     super()
@@ -441,6 +442,10 @@ export class ChatGPTApiBot extends AbstractChatGPTApiBot {
           provider: {
             only: this.config.advancedConfig.openrouterProviderOnly.split(',').map((p: string) => p.trim()).filter((p: string) => p)
           }
+        }),
+        // OpenRouter web plugin: model-agnostic grounding (native search where available, Exa otherwise)
+        ...(this.config.openrouterWebSearch && {
+          plugins: [{ id: 'web' }],
         }),
         // Add extra body parameters if provided
         ...(extraBodyObj ? { extra_body: extraBodyObj } : {}),

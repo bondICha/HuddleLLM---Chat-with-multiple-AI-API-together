@@ -9,6 +9,9 @@
     "build": "npm run build --workspaces --if-present",
     "build:chrome": "npm run build -w packages/chrome",
     "build:vscode": "npm run build -w packages/vscode",
+    "dev:desktop": "npm run tauri -w packages/desktop -- dev",
+    "build:desktop": "npm run tauri -w packages/desktop -- build",
+    "test:desktop": "cargo test --manifest-path packages/desktop/src-tauri/Cargo.toml",
     "test": "npm run test -w packages/core"
   }
 }

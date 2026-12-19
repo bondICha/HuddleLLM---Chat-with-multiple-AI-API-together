@@ -442,7 +442,7 @@ const HistoryPage: FC = () => {
         toast.error(t('No content to download.'))
         return
       }
-      downloadBlob(new Blob([markdown], { type: 'text/markdown' }), makeFileName(item, 'md'))
+      await downloadBlob(new Blob([markdown], { type: 'text/markdown' }), makeFileName(item, 'md'))
     } catch {
       toast.error(t('Download failed.'))
     } finally {
@@ -458,7 +458,7 @@ const HistoryPage: FC = () => {
         toast.error(t('No content to download.'))
         return
       }
-      downloadBlob(new Blob([json], { type: 'application/json' }), makeFileName(item, 'json'))
+      await downloadBlob(new Blob([json], { type: 'application/json' }), makeFileName(item, 'json'))
     } catch {
       toast.error(t('Download failed.'))
     } finally {

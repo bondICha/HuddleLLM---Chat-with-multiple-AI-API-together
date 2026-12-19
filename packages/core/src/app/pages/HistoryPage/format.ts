@@ -105,5 +105,5 @@ export async function buildSessionJSON(item: SessionListItem): Promise<string> {
 
 export function downloadBlob(blob: Blob, fileName: string) {
   // VS Code webview では <a download> が使えないため、ホストの保存ダイアログを使う
-  void saveBlobViaHost(blob, fileName)
+  return saveBlobViaHost(blob, fileName)
 }

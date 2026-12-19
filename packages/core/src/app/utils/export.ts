@@ -14,14 +14,6 @@ import {
 import { getCompanyProfileConfigs } from '~services/company-profile'
 
 /**
- * Helper function to download a blob as a file.
- * VS Code webview では <a download> が使えないため、ホストの保存ダイアログを使う。
- */
-function downloadBlob(blob: Blob, fileName: string) {
-  void saveBlobViaHost(blob, fileName)
-}
-
-/**
  * Full-screen progress overlay for long-running export.
  * Uses DOM directly (no React) so it can be controlled from a plain async function.
  */
@@ -136,6 +128,9 @@ async function showInlineAlert(message: string): Promise<void> {
  * session index plus a static whitelist of config keys.
  */
 async function collectExportLocalKeys(): Promise<string[]> {
+  const area = Browser.storage.local as { getKeys?: () => Promise<string[]> }
+  if (area.getKeys) return area.getKeys()
+
   const keys: string[] = []
 
   // V2 session index (always small) — fetch first, then enumerate entities
@@ -158,9 +153,21 @@ async function collectExportLocalKeys(): Promise<string[]> {
     'systemPromptBackup',
     'activeAllInOnePair',
     'allInOnePairs',
+    'savedChatPairs',
+    'allInOneSessions',
     'prompts',
     'customApiConfigs',
   )
+
+  // Older hosts have no getKeys(). Walk the lightweight conversation lists
+  // so backups also include individual bot history, without loading all messages.
+  const { customApiConfigs } = await Browser.storage.local.get('customApiConfigs')
+  for (let index = 0; index < (customApiConfigs?.length ?? 0); index++) {
+    const listKey = `conversations:${index}`
+    const lists = await Browser.storage.local.get(listKey)
+    keys.push(listKey)
+    for (const { id } of lists[listKey] ?? []) keys.push(`conversation:${index}:${id}:messages`)
+  }
 
   // Dynamic companyProfile_* keys — enumerated from configured presets
   try {
@@ -284,7 +291,7 @@ export async function exportData() {
     await yieldToUI()
 
     const blob = builder.build('application/json')
-    downloadBlob(blob, 'huddlellm.json')
+    await saveBlobViaHost(blob, 'huddlellm.json')
   } finally {
     overlay.destroy()
   }
@@ -314,9 +321,16 @@ export async function importData() {
     return
   }
 
-  if (!json?.sync) {
+  const isObject = (value: unknown) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (!json?.sync || !isObject(json.sync) || (json.local !== undefined && !isObject(json.local)) ||
+      (json.localStorage !== undefined && (!isObject(json.localStorage) ||
+        Object.values(json.localStorage).some((v) => typeof v !== 'string'))) ||
+      [json.local?.customApiConfigs, json.sync.customApiConfigs, json.sync.providerConfigs].some(
+        (configs) => configs !== undefined && (!Array.isArray(configs) || !configs.every(isObject)),
+      )) {
     overlay.destroy()
-    throw new Error('Invalid data')
+    await showInlineAlert(i18next.t('Invalid import file format'))
+    return
   }
   // Initialize empty local data if not present
   if (!json.local) {
@@ -341,41 +355,46 @@ export async function importData() {
   const failedKeys: { area: string; key: string; error: string }[] = []
 
   try {
-    overlay.update(i18next.t('Clearing local storage...'), 0)
-    await yieldToUI()
-    await Browser.storage.local.clear()
-
-    // Serial set of storage.local — 1 key at a time so a single huge value
-    // cannot stall or OOM the rest of the import.
-    const localEntries = Object.entries(json.local as Record<string, unknown>)
-    const totalLocal = localEntries.length
-    for (let i = 0; i < totalLocal; i++) {
-      const [key, value] = localEntries[i]
-      overlay.update(i18next.t('import_progress_local', { current: i + 1, total: totalLocal, key }), totalLocal === 0 ? 0 : (i + 1) / totalLocal / 2)
-      try {
-        await Browser.storage.local.set({ [key]: value })
-      } catch (e) {
-        failedKeys.push({ area: 'local', key, error: e instanceof Error ? e.message : String(e) })
-      }
+    // Native storage can replace both areas in one SQLite transaction.
+    if ('replaceBackup' in Browser.storage && typeof Browser.storage.replaceBackup === 'function') {
+      await Browser.storage.replaceBackup(json.local, json.sync)
+    } else {
+      overlay.update(i18next.t('Clearing local storage...'), 0)
       await yieldToUI()
-    }
+      await Browser.storage.local.clear()
 
-    overlay.update(i18next.t('Clearing sync storage...'), 0.5)
-    await yieldToUI()
-    await Browser.storage.sync.clear()
-
-    // Serial set of storage.sync as well — defensive even though sync is small
-    const syncEntries = Object.entries(json.sync as Record<string, unknown>)
-    const totalSync = syncEntries.length
-    for (let i = 0; i < totalSync; i++) {
-      const [key, value] = syncEntries[i]
-      overlay.update(i18next.t('import_progress_sync', { current: i + 1, total: totalSync, key }), totalSync === 0 ? 0.5 : 0.5 + ((i + 1) / totalSync) * 0.4)
-      try {
-        await Browser.storage.sync.set({ [key]: value })
-      } catch (e) {
-        failedKeys.push({ area: 'sync', key, error: e instanceof Error ? e.message : String(e) })
+      // Serial set of storage.local — 1 key at a time so a single huge value
+      // cannot stall or OOM the rest of the import.
+      const localEntries = Object.entries(json.local as Record<string, unknown>)
+      const totalLocal = localEntries.length
+      for (let i = 0; i < totalLocal; i++) {
+        const [key, value] = localEntries[i]
+        overlay.update(i18next.t('import_progress_local', { current: i + 1, total: totalLocal, key }), totalLocal === 0 ? 0 : (i + 1) / totalLocal / 2)
+        try {
+          await Browser.storage.local.set({ [key]: value })
+        } catch (e) {
+          failedKeys.push({ area: 'local', key, error: e instanceof Error ? e.message : String(e) })
+        }
+        await yieldToUI()
       }
+
+      overlay.update(i18next.t('Clearing sync storage...'), 0.5)
       await yieldToUI()
+      await Browser.storage.sync.clear()
+
+      // Serial set of storage.sync as well — defensive even though sync is small
+      const syncEntries = Object.entries(json.sync as Record<string, unknown>)
+      const totalSync = syncEntries.length
+      for (let i = 0; i < totalSync; i++) {
+        const [key, value] = syncEntries[i]
+        overlay.update(i18next.t('import_progress_sync', { current: i + 1, total: totalSync, key }), totalSync === 0 ? 0.5 : 0.5 + ((i + 1) / totalSync) * 0.4)
+        try {
+          await Browser.storage.sync.set({ [key]: value })
+        } catch (e) {
+          failedKeys.push({ area: 'sync', key, error: e instanceof Error ? e.message : String(e) })
+        }
+        await yieldToUI()
+      }
     }
 
     if (json.localStorage) {
@@ -398,7 +417,7 @@ export async function importData() {
     try {
       const importedConfig = json.local
       if (importedConfig?.customApiConfigs) {
-        const providerConfigs = (importedConfig as Record<string, unknown>).providerConfigs
+        const providerConfigs = json.sync.providerConfigs
         const customApiConfigs = importedConfig.customApiConfigs as CustomApiConfig[]
         await requestHostPermissions(customApiConfigs, Array.isArray(providerConfigs) ? (providerConfigs as unknown as ProviderConfig[]) : [])
       }
@@ -492,7 +511,9 @@ export async function importData() {
   resultTitle.textContent = failedKeys.length > 0 ? i18next.t('Import completed with warnings') : i18next.t('Import completed')
   resultTitle.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:12px;color:' + (failedKeys.length > 0 ? '#d97706' : '#16a34a')
 
+  resultCard.className = 'custom-scrollbar'
   const resultContent = document.createElement('div')
+  resultContent.className = 'custom-scrollbar'
   resultContent.style.cssText = 'font-size:13px;white-space:pre-wrap;word-break:break-all;margin-bottom:16px;max-height:200px;overflow-y:auto'
 
   const btnRow = document.createElement('div')
@@ -575,5 +596,5 @@ export async function exportCustomAPITemplate() {
   // エクスポートするデータ構造は、customApiConfigsが配列であること、
   // およびcustomApiHostがトップレベルにあることを反映する
   const blob = new Blob([JSON.stringify(templateExportData)], { type: 'application/json' });
-  downloadBlob(blob, 'huddlellm-template.json');
+  await saveBlobViaHost(blob, 'huddlellm-template.json');
 }

@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="./src/assets/icon.png" width="150">
+    <img src="./packages/core/src/assets/icon.png" width="150">
 </p>
 
 <h1 align="center">HuddleLLM</h1>
@@ -13,6 +13,8 @@
 ##
 
 ### 安装
+
+[桌面版（Rust + Tauri）的启动、构建和数据迁移](packages/desktop/README.md)
 
 #### 从应用商店安装
 
@@ -105,12 +107,11 @@
 ## 🔨 从源代码构建
 
 - 克隆源代码
-- `corepack enable`
-- `yarn install`
-- `yarn build`
+- `npm ci`
+- `npm run build:chrome`
 - 在 Chrome / Edge 中打开扩展管理页面（chrome://extensions 或 edge://extensions）
 - 启用开发者模式
-- 将 `dist` 文件夹拖入页面以加载（加载后请勿删除该文件夹）
+- 将 `packages/chrome/dist` 文件夹拖入页面以加载（加载后请勿删除该文件夹）
 
 ## 📜 隐私政策
 ◯ 本应用不会向外发送，也不会收集任何用户个人信息。

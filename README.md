@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="./src/assets/icon.png" width="150">
+    <img src="./packages/core/src/assets/icon.png" width="150">
 </p>
 
 <h1 align="center">HuddleLLM</h1>
@@ -7,6 +7,8 @@
 ### HuddleLLM is an All-in-One Chatbot Client
 
 ## Install
+
+[Desktop app with Rust and Tauri · setup, build and data transfer](packages/desktop/README.md)
 
 #### From Store
 
@@ -97,12 +99,11 @@ Works across OpenAI Image, Google Gemini, Chutes AI, Novita AI, and Replicate.
 ## 🔨 Build from Source
 
 - Clone the source code
-- `corepack enable`
-- `yarn install`
-- `yarn build`
+- `npm ci`
+- `npm run build:chrome`
 - In Chrome / Edge go to the Extensions page (chrome://extensions or edge://extensions)
 - Enable Developer Mode
-- Drag the `dist` folder anywhere on the page to import it (do not delete the folder afterward)
+- Drag the `packages/chrome/dist` folder anywhere on the page to import it (do not delete the folder afterward)
 
 ## Company Profile Setup
 

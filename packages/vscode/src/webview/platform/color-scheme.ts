@@ -1,14 +1,15 @@
-/**
- * VS Code webview では body に vscode-dark / vscode-light 等が付与される。
- * Auto モードは OS ではなく VS Code のテーマに追従させる。
- */
+import { rpc } from './rpc-client'
+
 export function detectPlatformDarkPreference(): boolean | undefined {
-  const cls = document.body.classList
-  if (cls.contains('vscode-dark') || cls.contains('vscode-high-contrast')) {
-    return true
+  const { colorThemeKind } = rpc.getInitPayload()
+  switch (colorThemeKind) {
+    case 1:
+    case 4:
+      return false
+    case 2:
+    case 3:
+      return true
+    default:
+      throw new Error(`Unknown VS Code color theme kind: ${colorThemeKind}`)
   }
-  if (cls.contains('vscode-light') || cls.contains('vscode-high-contrast-light')) {
-    return false
-  }
-  return undefined
 }

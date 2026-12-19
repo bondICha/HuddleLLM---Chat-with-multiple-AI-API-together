@@ -33,3 +33,5 @@ export function onThemeChange(callback: () => void): () => void {
 export function reportRoute(route: string): void {
   rpc.post({ type: 'state.route', route })
 }
+
+export const supportsAddressBar = false

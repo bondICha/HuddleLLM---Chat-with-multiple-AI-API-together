@@ -29,9 +29,8 @@ function isSystemDarkMode() {
   return !!window.matchMedia(COLOR_SCHEME_QUERY).matches
 }
 
-function colorSchemeListener(e: MediaQueryListEvent) {
-  const colorScheme = e.matches ? 'dark' : 'light'
-  if (colorScheme === 'dark') {
+function colorSchemeListener() {
+  if (isSystemDarkMode()) {
     dark()
   } else {
     light()

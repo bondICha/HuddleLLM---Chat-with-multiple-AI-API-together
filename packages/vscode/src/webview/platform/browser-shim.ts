@@ -5,6 +5,7 @@
  * ported code to run inside a VS Code webview.
  */
 import type { KvChange, KvNamespace } from '../../shared/protocol'
+import { fetchUrlMessage } from '~services/fetch-url-message'
 import { rpc } from './rpc-client'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -111,56 +112,7 @@ const Browser = {
     getManifest(): { version: string; name: string } {
       return { version: rpc.getInitPayload().version, name: 'HuddleLLM' }
     },
-    // Chrome版では background service worker が CORS 回避のため FETCH_URL を
-    // 代理実行していた。VS Code版では fetch 自体がホストへプロキシされるので、
-    // ここで直接 fetch して同じ応答契約 {success, content, ...} を返す。
-    async sendMessage(message: unknown): Promise<unknown> {
-      const msg = message as { type?: string; url?: string; responseType?: string }
-      if (msg?.type === 'FETCH_URL' && typeof msg.url === 'string') {
-        try {
-          const response = await fetch(msg.url)
-          if (!response.ok) {
-            return { success: false, error: `HTTP ${response.status}: ${response.statusText}` }
-          }
-          const contentType = response.headers.get('content-type') || ''
-          if (contentType.includes('application/pdf') || msg.url.toLowerCase().endsWith('.pdf')) {
-            return { success: false, error: 'PDF content is not supported.' }
-          }
-          if (msg.responseType === 'arraybuffer') {
-            const buffer = await response.arrayBuffer()
-            return { success: true, content: Array.from(new Uint8Array(buffer)), contentType }
-          }
-          const buffer = await response.arrayBuffer()
-          const bytes = new Uint8Array(buffer)
-          if (bytes.slice(0, 100).some((b) => b === 0)) {
-            return {
-              success: false,
-              error: 'Binary content detected (PDF, image, or other non-text format). Cannot process as text.',
-            }
-          }
-          let charset = 'utf-8'
-          const charsetMatch = contentType.match(/charset=([^;]+)/i)
-          if (charsetMatch) {
-            charset = charsetMatch[1].toLowerCase()
-          }
-          let content: string
-          try {
-            content = new TextDecoder(charset).decode(bytes)
-          } catch {
-            content = new TextDecoder('utf-8').decode(bytes)
-          }
-          return {
-            success: true,
-            content,
-            status: response.status,
-            statusText: response.statusText,
-          }
-        } catch (err) {
-          return { success: false, error: err instanceof Error ? err.message : String(err) }
-        }
-      }
-      throw new Error(`Browser.runtime.sendMessage is not supported in VS Code (type: ${msg?.type})`)
-    },
+    sendMessage: fetchUrlMessage,
   },
   tabs: {
     async create(options: { url?: string }): Promise<void> {

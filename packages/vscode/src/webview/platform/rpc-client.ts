@@ -137,6 +137,7 @@ class RpcClient {
         for (const listener of this.storageChangeListeners) listener(msg.ns, msg.changes)
         break
       case 'theme.changed':
+        if (this.initPayload) this.initPayload.colorThemeKind = msg.colorThemeKind
         for (const listener of this.themeChangeListeners) listener(msg.colorThemeKind)
         break
       case 'quick-ask':

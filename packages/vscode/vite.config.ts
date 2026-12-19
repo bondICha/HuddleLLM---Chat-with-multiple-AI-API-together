@@ -1,7 +1,6 @@
 import react from '@vitejs/plugin-react'
-import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
-import tsconfigPaths from 'vite-tsconfig-paths'
+import { webviewAliases } from '../core/vite-platform'
 
 // Webview bundle only. The extension host is bundled separately by esbuild.mjs.
 // The HTML document is generated at runtime by src/extension/html.ts, which
@@ -11,14 +10,8 @@ export default defineConfig(({ mode }) => {
     // relative base + <base href> in the generated HTML makes lazy chunks,
     // fonts and workers resolve inside the webview
     base: './',
-    plugins: [tsconfigPaths(), react()],
-    resolve: {
-      alias: {
-        // Also applies to imports from dependencies, which tsconfig paths may not rewrite.
-        // The real polyfill throws before React mounts in a VS Code webview.
-        'webextension-polyfill': fileURLToPath(new URL('./src/webview/platform/browser-shim.ts', import.meta.url)),
-      },
-    },
+    plugins: [react()],
+    resolve: { alias: webviewAliases(new URL('./src/webview/', import.meta.url)) },
     build: {
       outDir: 'dist/webview',
       emptyOutDir: true,

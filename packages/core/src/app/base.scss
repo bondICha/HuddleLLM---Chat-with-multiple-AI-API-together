@@ -30,6 +30,8 @@ body {
 
 body {
   font-size: 100%;
+  color: rgb(var(--primary-text));
+  background-color: rgb(var(--primary-background));
 }
 
 :focus-visible {

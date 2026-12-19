@@ -256,7 +256,7 @@ function buildSettingsSystemPrompt(config: UserConfig): string {
 
   const iconList = allIconChoices.map((i) => `"${i.id}" (${i.name})`).join(', ')
 
-  return `You are a helpful assistant for HuddleLLM, a Chrome extension for chatting with multiple AI APIs.
+  return `You are a helpful assistant for HuddleLLM, an app for chatting with multiple AI APIs.
 The user is on the settings page and wants help with their configuration.
 
 Current settings (API keys and endpoint URLs excluded for security):
@@ -1136,6 +1136,8 @@ const SettingsChatFloat: FC<Props> = ({ userConfig, onUpdateConfig }) => {
           className="fixed bottom-20 right-5 z-50 bg-primary-background border border-primary-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
           style={{
             width: `${panelSize.width}px`,
+            maxWidth: 'calc(100vw - 40px)',
+            maxHeight: 'calc(100dvh - 100px)',
             height: `${panelSize.height}px`,
           }}
         >

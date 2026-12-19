@@ -468,7 +468,7 @@ const CustomAPITemplateImportPanel: FC<Props> = ({ userConfig, updateConfigValue
   return (
     <>
       <Button
-        size="normal"
+        size="small"
         text={t('Import Template')}
         icon={<BiImport />}
         onClick={handleFileSelect}

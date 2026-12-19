@@ -432,9 +432,13 @@ const ChatMessageInput: FC<Props> = (props) => {
   }, [attachments]);
 
   const selectAttachments = useCallback(async () => {
-    const files = await openFilesViaHost()
-    if (files.length > 0) handleFileSelect(files);
-  }, [handleFileSelect]);
+    try {
+      const files = await openFilesViaHost()
+      if (files.length > 0) await handleFileSelect(files)
+    } catch (error) {
+      toast.error(t('Failed to open file: ') + String(error))
+    }
+  }, [handleFileSelect, t]);
 
   const removeAttachment = useCallback((id: string) => {
     setAttachments(prev => prev.filter(a => a.id !== id));

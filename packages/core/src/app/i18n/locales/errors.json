@@ -108,15 +108,45 @@
     "zh-TW": "系統提示詞更新失敗"
   },
   "Invalid import file format": {
-    "en": "",
+    "en": "Invalid import file format",
     "ja": "インポートファイルの形式が無効です",
-    "zh-CN": "",
-    "zh-TW": ""
+    "zh-CN": "导入文件格式无效",
+    "zh-TW": "匯入檔案格式無效"
   },
   "Failed to copy": {
     "en": "",
     "ja": "コピーに失敗しました",
     "zh-CN": "",
     "zh-TW": ""
+  },
+  "Desktop startup failed": {
+    "en": "HuddleLLM could not start. Check that your system keyring is unlocked and the app data directory is writable.",
+    "ja": "HuddleLLM を起動できませんでした。OS の鍵保管庫がロック解除済みで、アプリのデータフォルダーに書き込めるか確認してください。",
+    "zh-CN": "无法启动 HuddleLLM。请检查系统密钥环是否已解锁，以及应用数据目录是否可写。",
+    "zh-TW": "無法啟動 HuddleLLM。請檢查系統鑰匙圈是否已解鎖，以及應用程式資料目錄是否可寫入。"
+  },
+  "Invalid startup page": {
+    "en": "Invalid startup page",
+    "ja": "起動ページの設定が無効です",
+    "zh-CN": "启动页面设置无效",
+    "zh-TW": "啟動頁面設定無效"
+  },
+  "Could not open link": {
+    "en": "Could not open link",
+    "ja": "リンクを開けませんでした",
+    "zh-CN": "无法打开链接",
+    "zh-TW": "無法開啟連結"
+  },
+  "Could not open BTW window": {
+    "en": "Could not open the BTW window.",
+    "ja": "BTW ウィンドウを開けませんでした。",
+    "zh-CN": "无法打开 BTW 窗口。",
+    "zh-TW": "無法開啟 BTW 視窗。"
+  },
+  "Failed to load settings": {
+    "en": "Could not load settings.",
+    "ja": "設定を読み込めませんでした。",
+    "zh-CN": "无法加载设置。",
+    "zh-TW": "無法載入設定。"
   }
 }

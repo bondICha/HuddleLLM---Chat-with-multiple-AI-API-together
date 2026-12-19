@@ -395,7 +395,9 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
             const showDeveloperOptions = [CustomApiProvider.OpenAI, CustomApiProvider.Anthropic, CustomApiProvider.VertexAI_Claude, CustomApiProvider.OpenRouter].includes(effectiveProvider);
             const showOpenAIResponsesOptions = isOpenAIResponses;
             const showClaudeOptions = isAnthropic;
-            const showGeminiApiWebOptions = effectiveProvider === CustomApiProvider.Google;
+            const webSearchProvider = effectiveProvider === CustomApiProvider.Google
+              ? 'Gemini'
+              : isOpenRouter && !config.advancedConfig?.openrouterIsImageModel ? 'OpenRouter' : undefined;
             const showGeminiVertexMode = !config.providerRefId && effectiveProvider === CustomApiProvider.Google;
             // ========== End Conditional Flags ==========
 
@@ -1227,7 +1229,7 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                                     const u = [...customApiConfigs];
                                     const updated = {
                                       ...(u[index].advancedConfig || {}),
-                                      geminiNativeImageMode: v === 'image',
+                                      openrouterIsImageModel: v === 'image',
                                     };
                                     u[index].advancedConfig = updated as any;
                                     updateCustomApiConfigs(u);
@@ -1314,11 +1316,11 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                               </div>
                             </div>
                         )}
-                        {showGeminiApiWebOptions && (
+                        {webSearchProvider && (
                             <div className="lg:col-span-2 space-y-4">
                               <div className={formRowClass}>
                                 <div className="flex items-center gap-2">
-                                  <p className={labelClass}>{t('{{provider}} Web Search', { provider: 'Gemini' })}</p>
+                                  <p className={labelClass}>{t('{{provider}} Web Search', { provider: webSearchProvider })}</p>
                                 </div>
                                 <div className={inputContainerClass}>
                                   <Switch
@@ -1330,7 +1332,7 @@ const ChatbotSettings: FC<Props> = ({ userConfig, updateConfigValue }) => {
                                     }}
                                   />
                                   <p className="text-xs opacity-70 mt-1">
-                                    {t('Use {{provider}} web search (OFF: HuddleLLM Web Access)', { provider: 'Gemini' })}
+                                    {t('Use {{provider}} web search (OFF: HuddleLLM Web Access)', { provider: webSearchProvider })}
                                   </p>
                                 </div>
                               </div>

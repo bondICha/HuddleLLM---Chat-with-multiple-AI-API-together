@@ -30,6 +30,7 @@ import {
   markAddressBarModalAsShown,
   markAddressBarModalAsDisabled
 } from '~services/storage/open-times'
+import { supportsAddressBar } from '~platform/app-events'
 import GuideModal from '../GuideModal'
 import ThemeSettingModal from '../ThemeSettingModal'
 import AddressBarModal from '../Modals/AddressBarModal'
@@ -405,7 +406,7 @@ useEffect(() => {
       }
 
       // 3. Omnibox Search Modal Check (Lowest priority)
-      const shouldShowOmnibox = await shouldShowAddressBarModal();
+      const shouldShowOmnibox = supportsAddressBar && await shouldShowAddressBarModal();
       if (shouldShowOmnibox) {
         setAddressBarModalOpen(true);
       }
