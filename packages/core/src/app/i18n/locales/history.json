@@ -1,4 +1,28 @@
 {
+  "Sessions": {
+    "en": "Sessions",
+    "ja": "セッション",
+    "zh-CN": "会话",
+    "zh-TW": "工作階段"
+  },
+  "Show sessions": {
+    "en": "Show sessions",
+    "ja": "セッション一覧を開く",
+    "zh-CN": "显示会话列表",
+    "zh-TW": "顯示工作階段清單"
+  },
+  "Hide sessions": {
+    "en": "Hide sessions",
+    "ja": "セッション一覧を閉じる",
+    "zh-CN": "收起会话列表",
+    "zh-TW": "收合工作階段清單"
+  },
+  "Your chats will appear here": {
+    "en": "Your chats will appear here",
+    "ja": "会話を始めると、ここに表示されます",
+    "zh-CN": "开始聊天后，会话将显示在这里",
+    "zh-TW": "開始聊天後，對話將顯示在這裡"
+  },
   "Full-text search for chat history": {
     "en": "Full-text search for chat history",
     "ja": "チャット履歴の全文検索",
@@ -184,5 +208,138 @@
     "ja": "ダウンロードに失敗しました。",
     "zh-CN": "下载失败。",
     "zh-TW": "下載失敗。"
+  },
+
+  "New chat": {
+    "en": "New chat",
+    "ja": "新しいチャット",
+    "zh-CN": "新聊天",
+    "zh-TW": "新增聊天"
+  },
+  "Search chats": {
+    "en": "Search chats",
+    "ja": "チャットを検索",
+    "zh-CN": "搜索聊天",
+    "zh-TW": "搜尋聊天"
+  },
+  "Pinned chats": {
+    "en": "Pinned chats",
+    "ja": "ピン留め",
+    "zh-CN": "已置顶",
+    "zh-TW": "已釘選"
+  },
+  "Earlier chats": {
+    "en": "Earlier chats",
+    "ja": "それ以前",
+    "zh-CN": "更早",
+    "zh-TW": "更早"
+  },
+  "Today": {
+    "en": "Today",
+    "ja": "今日",
+    "zh-CN": "今天",
+    "zh-TW": "今天"
+  },
+  "Yesterday": {
+    "en": "Yesterday",
+    "ja": "昨日",
+    "zh-CN": "昨天",
+    "zh-TW": "昨天"
+  },
+  "All chats": {
+    "en": "All chats",
+    "ja": "すべてのチャット",
+    "zh-CN": "所有聊天",
+    "zh-TW": "所有聊天"
+  },
+  "Rename chat": {
+    "en": "Rename chat",
+    "ja": "チャット名を変更",
+    "zh-CN": "重命名聊天",
+    "zh-TW": "重新命名聊天"
+  },
+  "Pin chat": {
+    "en": "Pin chat",
+    "ja": "ピン留め",
+    "zh-CN": "置顶聊天",
+    "zh-TW": "釘選聊天"
+  },
+  "Unpin chat": {
+    "en": "Unpin chat",
+    "ja": "ピン留めを解除",
+    "zh-CN": "取消置顶",
+    "zh-TW": "取消釘選"
+  },
+  "Archive chat": {
+    "en": "Archive chat",
+    "ja": "アーカイブ",
+    "zh-CN": "归档聊天",
+    "zh-TW": "封存聊天"
+  },
+  "Unarchive chat": {
+    "en": "Unarchive chat",
+    "ja": "一覧に戻す",
+    "zh-CN": "取消归档",
+    "zh-TW": "取消封存"
+  },
+  "Archived chats": {
+    "en": "Archived chats",
+    "ja": "アーカイブ済み",
+    "zh-CN": "已归档",
+    "zh-TW": "已封存"
+  },
+  "Search all messages": {
+    "en": "Search all messages",
+    "ja": "質問・回答・AI名を検索",
+    "zh-CN": "搜索问题、回答或 AI 名称",
+    "zh-TW": "搜尋問題、回答或 AI 名稱"
+  },
+  "Show more chats": {
+    "en": "Show more chats",
+    "ja": "さらに表示",
+    "zh-CN": "显示更多",
+    "zh-TW": "顯示更多"
+  },
+  "Continue chat": {
+    "en": "Continue chat",
+    "ja": "会話を続ける",
+    "zh-CN": "继续聊天",
+    "zh-TW": "繼續聊天"
+  },
+  "Delete chat": {
+    "en": "Delete chat",
+    "ja": "チャットを削除",
+    "zh-CN": "删除聊天",
+    "zh-TW": "刪除聊天"
+  },
+  "Confirm delete chat": {
+    "en": "Remove “{{title}}” from history?",
+    "ja": "「{{title}}」を履歴から削除しますか？",
+    "zh-CN": "从历史中删除「{{title}}」？",
+    "zh-TW": "從歷史中刪除「{{title}}」？"
+  },
+  "Enable the original bots to resume": {
+    "en": "Enable the original bots to resume",
+    "ja": "会話を続けるには、設定で元のAIを有効にしてください。",
+    "zh-CN": "请在设置中启用原来的 AI。",
+    "zh-TW": "請在設定中啟用原來的 AI。"
+  },
+  "Response in progress": {
+    "en": "Response in progress",
+    "ja": "回答の完了をお待ちください。",
+    "zh-CN": "请等待回答完成。",
+    "zh-TW": "請等待回答完成。"
+  },
+  "Session save failed": {
+    "en": "Session save failed",
+    "ja": "チャットを保存できませんでした。",
+    "zh-CN": "聊天保存失败。",
+    "zh-TW": "無法儲存聊天。"
+  },
+  "You": {
+    "en": "You",
+    "ja": "あなた",
+    "zh-CN": "你",
+    "zh-TW": "你"
   }
 }

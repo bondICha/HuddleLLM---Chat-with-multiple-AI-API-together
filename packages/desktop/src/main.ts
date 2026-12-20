@@ -41,6 +41,8 @@ async function bootstrap() {
       throw new Error(i18n.t('Invalid startup page'))
     }
   }
+  const { installSessions } = await import('./sessions')
+  await installSessions()
   await import('~app/main')
 }
 

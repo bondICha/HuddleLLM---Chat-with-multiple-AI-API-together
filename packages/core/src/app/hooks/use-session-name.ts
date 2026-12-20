@@ -4,6 +4,7 @@ import { currentSessionNameAtom } from '~app/atoms/all-in-one'
 import { generateSessionName, resetTitleBot } from '~services/title-generator'
 import { getUserConfig } from '~services/user-config'
 import { ChatMessageModel } from '~types'
+import { desktopSessions } from '~app/session-host'
 
 interface UseSessionNameOptions {
   generating: boolean
@@ -54,6 +55,8 @@ export function useSessionNameGenerator({ generating, getMessages, onSessionName
     // generating が true→false に変わった瞬間だけ発火
     if (!wasGenerating || generating) return
     if (sessionNameGeneratingRef.current) return
+    const applyTitle = desktopSessions?.bindTitle()
+    if (desktopSessions && !applyTitle) return
 
     sessionNameGeneratingRef.current = true
     const generateName = async () => {
@@ -73,6 +76,7 @@ export function useSessionNameGenerator({ generating, getMessages, onSessionName
         if (!hasResponses) return
 
         const name = await generateSessionName(allMessages, titleBotIndex)
+        if (applyTitle && !applyTitle(name)) return
         setCurrentSessionName(name)
         onSessionNameGeneratedRef.current?.(name)
       } catch (_error) {

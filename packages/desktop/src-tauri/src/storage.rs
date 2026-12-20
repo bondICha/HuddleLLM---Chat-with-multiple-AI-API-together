@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::{error::Error, sync::Mutex};
 use tauri::{AppHandle, Manager};
+mod sessions;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type Items = Map<String, Value>;
@@ -31,12 +32,24 @@ impl Area {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Operation {
-    Get { keys: Option<Vec<String>> },
-    Set { items: Items },
-    Remove { keys: Vec<String> },
+    Get {
+        keys: Option<Vec<String>>,
+    },
+    Set {
+        items: Items,
+    },
+    Remove {
+        keys: Vec<String>,
+    },
     Clear,
     Size,
     Keys,
+    Sessions {
+        query: String,
+        archived: bool,
+        names: Vec<String>,
+        limit: usize,
+    },
 }
 
 struct Store {
@@ -124,7 +137,10 @@ impl Store {
 
     fn replace_backup(&mut self, local: Items, sync: Items) -> Result<()> {
         let tx = self.db.transaction()?;
-        tx.execute("DELETE FROM kv WHERE area IN ('local','sync')", [])?;
+        tx.execute(
+            "DELETE FROM kv WHERE area IN ('local','sync','summary')",
+            [],
+        )?;
         write_items(&tx, &self.cipher, "local", local)?;
         write_items(&tx, &self.cipher, "sync", sync)?;
         tx.commit()?;
@@ -132,9 +148,27 @@ impl Store {
     }
 
     fn run(&mut self, area: Area, operation: Operation) -> Result<Value> {
+        if let Operation::Sessions {
+            query,
+            archived,
+            names,
+            limit,
+        } = &operation
+        {
+            return sessions::find(
+                &self.db,
+                &self.cipher,
+                &area,
+                query,
+                *archived,
+                names,
+                *limit,
+            );
+        }
         let area = area.name();
         let tx = self.db.transaction()?;
         match operation {
+            Operation::Sessions { .. } => unreachable!(),
             Operation::Get { keys } => {
                 let mut out = Items::new();
                 let mut read = |row: &rusqlite::Row| -> Result<()> {
@@ -183,10 +217,16 @@ impl Store {
                 let mut stmt = tx.prepare("DELETE FROM kv WHERE area=?1 AND key=?2")?;
                 for key in keys {
                     stmt.execute([area, &key])?;
+                    if area == "local" && key.starts_with("desktop:chat:") {
+                        stmt.execute(["summary", &key])?;
+                    }
                 }
             }
             Operation::Clear => {
                 tx.execute("DELETE FROM kv WHERE area=?1", [area])?;
+                if area == "local" {
+                    tx.execute("DELETE FROM kv WHERE area='summary'", [])?;
+                }
             }
         }
         tx.commit()?;
@@ -202,6 +242,9 @@ fn write_items(
 ) -> Result<()> {
     let mut stmt = tx.prepare("INSERT OR REPLACE INTO kv VALUES (?1,?2,?3)")?;
     for (key, value) in items {
+        if area == "local" {
+            sessions::index(tx, cipher, &key, &value)?;
+        }
         let data = seal(cipher, area, &key, &serde_json::to_vec(&value)?)?;
         stmt.execute(params![area, key, data])?;
     }

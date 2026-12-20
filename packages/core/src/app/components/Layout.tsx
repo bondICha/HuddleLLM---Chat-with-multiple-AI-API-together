@@ -5,6 +5,7 @@ import { followArcThemeAtom, themeColorAtom, sidebarDisplayModeAtom } from '~app
 import ReleaseNotesModal from './Modals/ReleaseNotesModal'
 import AiTitlePromptModal from './Modals/AiTitlePromptModal'
 import Sidebar from './Sidebar'
+import { desktopSessions } from '~app/session-host'
 
 function Layout() {
   const themeColor = useAtomValue(themeColorAtom)
@@ -22,9 +23,12 @@ function Layout() {
   
   return (
     <main
-      className={shouldShowAsHamburger ? "h-screen" : "h-screen grid grid-cols-[auto_1fr]"}
+      className={desktopSessions
+        ? 'desktop-layout' + (shouldShowAsHamburger ? ' chat-drawer' : '')
+        : shouldShowAsHamburger ? "h-screen" : "h-screen grid grid-cols-[auto_1fr]"}
       style={{ backgroundColor: followArcTheme ? 'var(--arc-palette-foregroundPrimary)' : themeColor }}
     >
+      {desktopSessions && <desktopSessions.Sidebar />}
       <Sidebar />
       <div className={`px-[5px] py-1 h-full ${overflowClass}`}>
         <Outlet />

@@ -37,6 +37,7 @@ import AddressBarModal from '../Modals/AddressBarModal'
 import SystemPromptUpdateModal from '../Modals/SystemPromptUpdateModal'
 import Tooltip from '../Tooltip'
 import NavLink from './NavLink'
+import { desktopSessions } from '~app/session-host'
 import PremiumEntry from './PremiumEntry'
 import { Layout } from '~app/consts'
 import {
@@ -549,7 +550,7 @@ useEffect(() => {
         )}
       </div>
       {/* All-In-One Section */}
-      <div className="mt-10 flex flex-col flex-shrink-0 max-h-[70%]">
+      <div className={desktopSessions ? 'mt-6 flex flex-col shrink-0 max-h-[45%]' : 'mt-10 flex flex-col flex-shrink-0 max-h-[70%]'}>
         {/* All-in-one pairs container with scrolling */}
         <div className="flex flex-col gap-2 overflow-y-auto scrollbar-none">
         
@@ -708,7 +709,7 @@ useEffect(() => {
         ))}
 
         {/* ペアが0件のときの空状態コールアウト */}
-        {savedPairs.length === 0 && (shouldShowAsHamburger || !collapsed) && (
+        {!desktopSessions && savedPairs.length === 0 && (shouldShowAsHamburger || !collapsed) && (
           <div className="mt-2 px-1">
             <p className="text-xs text-primary-text mb-1.5 leading-relaxed opacity-70">
               {t('pair_empty_hint')}
@@ -730,7 +731,7 @@ useEffect(() => {
       {(shouldShowAsHamburger || !collapsed) && <div className="border-t border-gray-400 dark:border-gray-500 mx-2 my-2" />}
       
       {/* Scrollable area for enabled bots */}
-      <div className="flex flex-col gap-[13px] mt-2 overflow-y-auto scrollbar-none flex-grow"> {/* 個別チャットエリアは残り空間を使用 */}
+      <div className="flex flex-col gap-[13px] mt-2 overflow-y-auto scrollbar-none flex-grow">
         {/* enabledBots の内容をログで確認  */}
         {(() => { console.log('Sidebar render: enabledBots', enabledBots); return null; })()}
         {enabledBots.map(({ index, bot }) => {
@@ -752,7 +753,7 @@ useEffect(() => {
       {(shouldShowAsHamburger || !collapsed) && <div className="border-t border-gray-400 dark:border-gray-500 mx-2 my-2" />}
 
       {/* History */}
-      <Link
+      {!desktopSessions && <Link
         to="/history"
         className={cx(
           'rounded-[10px] w-full bg-secondary bg-opacity-20 hover:opacity-100 flex items-center shrink-0 cursor-pointer',
@@ -770,7 +771,7 @@ useEffect(() => {
         >
           {shouldShowAsHamburger || !collapsed ? t('View history') : 'History'}
         </span>
-      </Link>
+      </Link>}
 
       <div className="mt-auto pt-[10px]">
         <div className={cx('flex gap-[10px] mb-4', (shouldShowAsHamburger || !collapsed) ? 'flex-row' : 'flex-col')}>

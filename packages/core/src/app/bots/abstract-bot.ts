@@ -293,6 +293,7 @@ class DummyBot extends AbstractBot {
 }
 
 export abstract class AsyncAbstractBot extends AbstractBot {
+  #pendingSession?: ConversationHistory
   #bot: AbstractBot
   #initializeError?: Error
   #isInitialized: boolean = false
@@ -305,10 +306,9 @@ export abstract class AsyncAbstractBot extends AbstractBot {
         this.#bot = bot
         this.#isInitialized = true
         // 親クラスの会話履歴があれば、初期化されたボットに設定
-        const history = this.getConversationHistory()
-          if (history) {
-            this.#bot.setConversationHistory(history)
-        }
+        const history = this.#pendingSession ?? this.getConversationHistory()
+        this.#pendingSession = undefined
+        if (history) this.#bot.setConversationHistory(history)
       })
       .catch((err) => {
         this.#initializeError = err
@@ -317,6 +317,11 @@ export abstract class AsyncAbstractBot extends AbstractBot {
 
   get isInitialized(): boolean {
     return this.#isInitialized
+  }
+
+  resumeSession(history: ConversationHistory) {
+    if (this.#isInitialized) this.#bot.setConversationHistory(history)
+    else this.#pendingSession = history
   }
 
   abstract initializeBot(): Promise<AbstractBot>

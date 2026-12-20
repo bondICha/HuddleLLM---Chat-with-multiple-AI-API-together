@@ -1,8 +1,10 @@
 import { htmlToText } from '~app/utils/html-utils';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Browser from 'webextension-polyfill'
 import { chatFamily, sessionToRestoreAtom, allInOneRestoreDataAtom } from '~app/state'
+import { desktopSessions, sessionPages } from '~app/session-host'
+import { activeAllInOneAtom, allInOnePairsAtom } from '~app/atoms/all-in-one'
 import { compressImageFile } from '~app/utils/image-compression'
 import { setConversationMessages, loadHistoryMessages } from '~services/chat-history'
 import { ChatMessageModel, FetchedUrlContent } from '~types'
@@ -13,7 +15,14 @@ import i18n from '~app/i18n'
 
 export function useChat(index: number, page: string = 'singleton') {
   console.log(`useChat called with index:`, index, `(type: ${typeof index})`);
-  const chatAtom = useMemo(() => chatFamily({ index, page }), [index, page])
+  const pair = useAtomValue(activeAllInOneAtom)
+  const store = useStore()
+  const pages = useAtomValue(sessionPages)
+  const scope = page === 'group' ? 'group:' + pair : 'single:' + index
+  const native = desktopSessions && page !== 'btw' ? desktopSessions : undefined
+  const chatPage = native ? pages[scope] || 'desktop:draft:' + scope : desktopSessions ? 'desktop:btw' : page
+  const chatAtom = useMemo(() => chatFamily({ index, page: chatPage }), [index, chatPage])
+  useEffect(() => native?.watch(scope, chatPage, index), [native, scope, chatPage, index])
   const [chatState, setChatState] = useAtom(chatAtom)
 
   const sessionToRestore = useAtomValue(sessionToRestoreAtom)
@@ -339,6 +348,10 @@ export function useChat(index: number, page: string = 'singleton') {
     }, [chatState.bot, setChatState])
 
   const resetConversation = useCallback(() => {
+    if (native && (page !== 'group' || store.get(allInOnePairsAtom)[pair]?.layout === 'single')) {
+      native.start(scope)
+      return
+    }
     chatState.bot.resetConversation()
     setChatState((draft) => {
       draft.abortController = undefined
@@ -347,7 +360,7 @@ export function useChat(index: number, page: string = 'singleton') {
       draft.conversationId = uuid()
       draft.shouldAutoScroll = true // リセット時に自動スクロールを有効化
     })
-  }, [chatState.bot, setChatState])
+  }, [chatState.bot, setChatState, native, page, scope, store, pair])
 
   const stopGenerating = useCallback(() => {
     chatState.abortController?.abort()
@@ -465,7 +478,7 @@ export function useChat(index: number, page: string = 'singleton') {
   }, [allInOneRestoreData, index, setChatState, chatState.bot])
 
   useEffect(() => {
-    if (chatState.messages.length) {
+    if (!desktopSessions && chatState.messages.length) {
       // 履歴保存時に添付とオーディオを除去（画像同様、添付テキストは残さない）
       const sanitized = chatState.messages.map(({ attachments, audioFiles, videoFiles, ...rest }) => rest)
       setConversationMessages(index, chatState.conversationId, sanitized as ChatMessageModel[])

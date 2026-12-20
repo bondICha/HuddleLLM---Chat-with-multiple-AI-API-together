@@ -8,11 +8,11 @@ const customBotRegistry = new Map<number, CustomBot>();
  * @param index カスタムボットのインデックス（0ベース）
  * @returns CustomBotのインスタンス
  */
-export function createBotInstance(index: number) {
+export function createBotInstance(index: number, isolated = false) {
   // インデックスが有効範囲内かチェック（数値で0以上であること）
   if (typeof index === 'number' && !isNaN(index) && index >= 0) {
     // 既存のインスタンスがあれば再利用
-    if (customBotRegistry.has(index)) {
+    if (!isolated && customBotRegistry.has(index)) {
       return customBotRegistry.get(index)!;
     }
     
@@ -43,6 +43,10 @@ export function invalidateCustomBot(index: number) {
 
 export function getCustomBot(index: number) {
   return customBotRegistry.get(index);
+}
+
+export function selectDesktopBot(index: number, bot: CustomBot) {
+  customBotRegistry.set(index, bot)
 }
 
 /**

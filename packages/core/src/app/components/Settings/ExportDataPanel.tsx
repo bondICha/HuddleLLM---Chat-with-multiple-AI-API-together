@@ -7,6 +7,8 @@ import React, { useEffect, useState } from 'react';
 import CustomAPITemplateImportPanel from './CustomAPITemplateImportPanel';
 import { UserConfig } from '~services/user-config';
 import { useLocation } from '@tanstack/react-router'
+import { useAtomValue } from 'jotai'
+import { detectedCompanyAtom } from '~app/state'
 
 interface Props {
   userConfig: UserConfig
@@ -16,6 +18,7 @@ interface Props {
 function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
   const { t } = useTranslation()
   const location = useLocation()
+  const detectedCompany = useAtomValue(detectedCompanyAtom)
   const [autoImportTemplate, setAutoImportTemplate] = useState<string | undefined>(undefined)
   const [companyName, setCompanyName] = useState<string | undefined>(undefined)
 
@@ -28,7 +31,8 @@ function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
     const urlParams = new URLSearchParams(hash.substring(queryStart + 1))
     const autoImport = urlParams.get('autoImport')
     const company = urlParams.get('company')
-    if (!autoImport || !company) return
+    // A settings URL alone must not expose an undetected organization's template.
+    if (autoImport !== 'templateData' || !company || detectedCompany?.companyName !== company) return
 
     setAutoImportTemplate(autoImport)
     setCompanyName(company)
@@ -36,7 +40,7 @@ function ExportDataPanel({ userConfig, updateConfigValue }: Props) {
     // URLパラメータをクリア（SettingPage滞在中に同じクエリを保持しない）
     const newHash = hash.substring(0, queryStart)
     window.history.replaceState({}, '', window.location.pathname + newHash)
-  }, [location.hash, location.search])
+  }, [location.hash, location.search, detectedCompany])
   return (
     <div>
       <div className="flex items-center gap-2 mb-4">

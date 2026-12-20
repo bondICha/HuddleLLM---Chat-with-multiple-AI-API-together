@@ -1,0 +1,115 @@
+name: Desktop public prerelease
+
+on:
+  push:
+    tags:
+      - 'desktop-v*.*.*-beta.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows-x64
+            bundle: nsis
+            suffix: setup.exe
+          - os: ubuntu-24.04
+            platform: linux-amd64
+            bundle: deb
+            suffix: deb
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            bundle: deb
+            suffix: deb
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      HUDDLELLM_COMPANY_PROFILES: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check release version and public inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./packages/desktop/package.json').version")
+          [[ "$GITHUB_REF_NAME" == "desktop-v$version-beta."* ]]
+          [[ "$GITHUB_REF_NAME" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          test ! -e packages/core/config/company-profiles.ts
+          test ! -e packages/chrome/rules/remove-origin-header.json
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libxdo-dev build-essential pkg-config
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo fetch --locked --manifest-path packages/desktop/src-tauri/Cargo.toml
+          npm ci --no-audit --no-fund
+      - name: Test shared chat code
+        if: matrix.platform == 'linux-amd64'
+        run: npm run test -w packages/core -- --runInBand
+      - name: Package desktop only
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build:desktop -- --ci --bundles ${{ matrix.bundle }}
+          git diff --exit-code -- packages/desktop/src-tauri/Cargo.lock
+          test ! -e packages/core/config/company-profiles.ts
+          test -z "$(find packages/desktop/dist -iname '*company-profiles*' -print -quit)"
+          shopt -s nullglob
+          files=(packages/desktop/src-tauri/target/release/bundle/${{ matrix.bundle }}/*${{ matrix.suffix }})
+          test "${#files[@]}" -eq 1
+          mkdir release-assets
+          cp "${files[0]}" "release-assets/HuddleLLM-${GITHUB_REF_NAME#desktop-v}-${{ matrix.platform }}.${{ matrix.suffix }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: public-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: packages/desktop
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: public-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish verified set as a prerelease
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#desktop-v}"
+          assets=("HuddleLLM-$version-windows-x64.setup.exe" "HuddleLLM-$version-linux-amd64.deb" "HuddleLLM-$version-linux-arm64.deb")
+          for file in "${assets[@]}"; do test -s "$file"; done
+          test "$(dpkg-deb -f "${assets[1]}" Architecture)" = amd64
+          test "$(dpkg-deb -f "${assets[2]}" Architecture)" = arm64
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --prerelease --latest=false --title "HuddleLLM Desktop $version" \
+            --notes-file ../packages/desktop/PRERELEASE.md "${assets[@]}" SHA256SUMS.txt

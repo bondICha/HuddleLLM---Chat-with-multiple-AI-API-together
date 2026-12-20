@@ -19,7 +19,8 @@ import { useSessionNameGenerator } from '~app/hooks/use-session-name'
 import AllInOneInputArea from '~app/components/Chat/AllInOneInputArea'
 import { BtwStorageContext } from '~app/pages/BtwPage'
 import { Layout } from '~app/consts'
-import { useChat } from '~app/hooks/use-chat'
+import { useChat as usePanelChat } from '~app/hooks/use-chat'
+import { desktopSessions, sessionPages } from '~app/session-host'
 import { useSessionRestore } from '~app/hooks/use-session-restore'
 import ConversationPanel from '../components/Chat/ConversationPanel'
 import {
@@ -183,6 +184,10 @@ function replaceDeprecatedBots(bots: number[]): number[] {
     // 無効な値の場合はDEFAULT_BOTSからランダムに選択
     return sample(DEFAULT_BOTS) || 0
   })
+}
+
+function useChat(index: number) {
+  return usePanelChat(index, desktopSessions ? 'group' : 'singleton')
 }
 
 const GeneralChatPanel: FC<{
@@ -489,6 +494,7 @@ const GeneralChatPanel: FC<{
 
   // 生成完了時にセッション保存
   useEffect(() => {
+    if (desktopSessions) return
     // すべてのチャットの生成が完了している場合にセッションを保存
     if (chats.length > 0 && !generating && chats.some(chat => chat.messages.length > 0)) {
       const currentBots = getCurrentBotIndices();
@@ -1000,7 +1006,12 @@ const MultiBotChatPanel: FC = () => {
   // 初期化（前回の設定を復旧）
   useEffect(() => {
     perfMark('MultiBotChatPanel mount')
+    if (desktopSessions?.initialized) {
+      setIsInitializing(false)
+      return
+    }
     initializeConfig().then(() => {
+      if (desktopSessions) desktopSessions.initialized = true
       perfMark('initializeConfig complete')
       setIsInitializing(false)
     })
@@ -1138,9 +1149,11 @@ const MultiBotChatPanel: FC = () => {
 }
 
 const MultiBotChatPanelPage: FC = () => {
+  const scope = 'group:' + useAtomValue(activeAllInOneAtom)
+  const pages = useAtomValue(sessionPages)
   return (
     <Suspense>
-      <MultiBotChatPanel />
+      <MultiBotChatPanel key={desktopSessions ? pages[scope] || scope : undefined} />
     </Suspense>
   )
 }

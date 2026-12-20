@@ -16,7 +16,7 @@ export const chatFamily = atomFamily(
     console.log(`chatFamily atom created with param:`, param);
     return atomWithImmer({
       index: param.index,
-      bot: createBotInstance(param.index),
+      bot: createBotInstance(param.index, param.page.startsWith('desktop:')),
       messages: [] as ChatMessageModel[],
       generatingMessageId: '',
       abortController: undefined as AbortController | undefined,

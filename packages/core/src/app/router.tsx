@@ -6,6 +6,8 @@ import SettingPage from './pages/SettingPage'
 import SingleBotChatPanel from './pages/SingleBotChatPanel'
 import WelcomePage from './pages/WelcomePage'
 import HistoryPage from './pages/HistoryPage'
+import { desktopSessions, sessionPages } from './session-host'
+import { useAtomValue } from 'jotai'
 import BtwPage from './pages/BtwPage'
 
 const rootRoute = createRootRoute()
@@ -24,7 +26,9 @@ const indexRoute = createRoute({
 
 function CustomChatRoute() {
   const { index } = useParams({ from: customChatRoute.id })
-  return <SingleBotChatPanel index={parseInt(index, 10)} />
+  const pages = useAtomValue(sessionPages)
+  const scope = 'single:' + index
+  return <SingleBotChatPanel key={desktopSessions ? pages[scope] || scope : undefined} index={parseInt(index, 10)} />
 }
 
 const customChatRoute = createRoute({
@@ -48,7 +52,7 @@ const welcomeRoute = createRoute({
 const historyRoute = createRoute({
   getParentRoute: () => layoutRoute,
   path: 'history',
-  component: HistoryPage,
+  component: () => desktopSessions ? <desktopSessions.History /> : <HistoryPage />,
 })
 
 // BTW popup window — Layout なしのスタンドアロンページ
