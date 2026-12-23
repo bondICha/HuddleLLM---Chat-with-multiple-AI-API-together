@@ -1,6 +1,32 @@
 import { defineManifest } from '@crxjs/vite-plugin'
+import { existsSync } from 'node:fs'
+
+// The local preset module is optional. Vite bundles this literal require when
+// present. A broken private configuration must still fail the build.
+function companyHostPermissions(): string[] {
+  let presets: { checkUrl: string }[]
+  try {
+    presets = require('./config/company-profiles.ts').COMPANY_PROFILE_CONFIGS
+  } catch (error) {
+    if (!existsSync(new URL('./config/company-profiles.ts', import.meta.url))) return []
+    throw error
+  }
+
+  const hosts = new Set<string>()
+  for (const { checkUrl } of presets) {
+    const url = new URL(checkUrl)
+    if (!['https:', 'http:'].includes(url.protocol) || url.hostname.includes('*') || url.username || url.password) {
+      throw new Error('Invalid company profile check URL')
+    }
+    // Chrome host permissions apply to the whole host. Keep paths and queries out.
+    hosts.add(`${url.protocol}//${url.hostname}/*`)
+  }
+  return [...hosts]
+}
 
 export default defineManifest(async () => {
+  const originRules = 'rules/remove-origin-header.json'
+  const hasOriginRules = existsSync(new URL(originRules, import.meta.url))
   return {
     manifest_version: 3,
     name: '__MSG_appName__',
@@ -22,7 +48,7 @@ export default defineManifest(async () => {
       "https://api.openai.com/*",
       "https://api.anthropic.com/*",
       "https://generativelanguage.googleapis.com/*",
-      "https://rex.rakuten.design/favicon.ico",
+      ...companyHostPermissions(),
     ],
     optional_host_permissions: ['https://*/*', 'http://*/*', 'wss://*/*'],
     permissions: ['storage', 'unlimitedStorage', 'sidePanel', 'declarativeNetRequestWithHostAccess', 'windows'],
@@ -42,15 +68,11 @@ export default defineManifest(async () => {
     side_panel: {
       default_path: 'sidepanel.html',
     },
-    declarative_net_request: {
-      rule_resources: [
-        {
-          id: 'origin_removal',
-          enabled: true,
-          path: 'rules/remove-origin-header.json'
-        }
-      ]
-    },
+    ...(hasOriginRules && {
+      declarative_net_request: {
+        rule_resources: [{ id: 'origin_removal', enabled: true, path: originRules }],
+      },
+    }),
     "omnibox": {
       "keyword": "hl"
     },

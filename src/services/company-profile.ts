@@ -22,33 +22,17 @@ export interface CompanyProfileState {
   checkCount: number // Track how many times we've checked this version
 }
 
-// Sample configuration for company profiles. 
-// Create a separate company-profiles-config.ts file with your actual settings.
-export const COMPANY_PROFILE_PRESETS: CompanyProfilePreset[] = [
-  {
-    companyName: 'ExampleCompany',
-    checkUrl: 'https://internal.example.com/',
-    version: '1.0.0',
-    templateData: {
-      "customApiConfigs": [],
-      "customApiHost": "https://api.example.com"
-    }
-  }
-]
-
-// Function to get actual configuration, fallback to sample if not available
-async function loadCompanyProfiles(): Promise<CompanyProfilePreset[]> {
-  try {
-    const { COMPANY_PROFILE_CONFIGS } = await import('../../config/company-profiles')
-    return COMPANY_PROFILE_CONFIGS
-  } catch {
-    // Fallback to sample configuration if company-profiles.ts doesn't exist in src/config/
-    return COMPANY_PROFILE_PRESETS
-  }
-}
+// A public checkout has no private presets and never probes a sample address.
+const profiles = import.meta.glob<{ COMPANY_PROFILE_CONFIGS: CompanyProfilePreset[] }>(
+  '../../config/company-profiles.ts',
+)
 
 export async function getCompanyProfileConfigs(): Promise<CompanyProfilePreset[]> {
-  return await loadCompanyProfiles()
+  const load = profiles['../../config/company-profiles.ts']
+  if (!load) return []
+  const { COMPANY_PROFILE_CONFIGS } = await load()
+  if (!Array.isArray(COMPANY_PROFILE_CONFIGS)) throw new Error('Invalid company profile configuration')
+  return COMPANY_PROFILE_CONFIGS
 }
 
 export async function findCompanyPresetByUrl(url: string): Promise<CompanyProfilePreset | undefined> {
